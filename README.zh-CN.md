@@ -4,22 +4,71 @@
 
 # Clonjurer Studio
 
-**保存你有权使用的网页，逐处对比还原效果，随时离线打开。**
+**把动态网站克隆成本地工程，逐处对比画面，逐项检查交互。**
 
-从一个网址开始归档，或用一句描述生成新作品。你可以在浏览器中检查结果，按日期回看历史版本，再下载独立工程。
+粘贴获授权的网址，Chromium 渲染网页、保存资源，Clonjurer 导出独立的 Flask 工程。你可以拖动分界线对照原站，检查按钮和菜单，或从历史库打开改版前的那一版。**核心克隆流程无需 AI 密钥。**
 
-**简体中文** · [English](README.md) · [快速开始](#快速开始) · [创作指南](docs/STUDIO-V4.md) · [接口地图](docs/UI-CONTRACT.md)
+**简体中文** · [English](README.md) · [网站克隆](#网站克隆) · [同页实测](#同页实测) · [快速开始](#快速开始) · [AI 创作](#ai-创作)
 
 ![开发预览](https://img.shields.io/badge/V4-开发预览-127353?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.13-244e43?style=flat-square)
 ![Chromium](https://img.shields.io/badge/浏览器-Playwright%20%2B%20Chromium-244e43?style=flat-square)
 [![GitHub stars](https://img.shields.io/github/stars/p8mpkin-sketch/Clonjurer-Studio?style=flat-square)](https://github.com/p8mpkin-sketch/Clonjurer-Studio/stargazers)
 
-<img src="docs/assets/workspace.jpg" width="100%" alt="网址输入区和四个本地示例" />
+<img src="docs/assets/comparison.jpg" width="100%" alt="内置 Ridge 原站与克隆页面的滑动对比" />
 
-<sub>空白工作区实机截图。四个内置网站均由本机提供。</sub>
+<sub>Ridge 实机对比。图中的分数只代表这一页、这一次采集。</sub>
 
 </div>
+
+## 网站克隆
+
+假设明天就要改版。今天分别克隆桌面和手机页面，核对首屏图片、字体和移动菜单，把工程交给同事离线演示。下周再按日期打开历史原型，就能查到改版前的布局和文案。
+
+| 你要做什么 | 在 Clonjurer 中怎么做 | 能拿到什么 |
+| --- | --- | --- |
+| 留住一个动态页面 | 选择单页和设备。浏览器执行脚本、滚动触发懒加载，收集渲染后的页面、样式、字体和媒体 | 本地资源与改写后的引用、原站截图、可预览的页面 |
+| 保存一组页面 | 每行粘贴一个网址，工作台自动去重，每批最多 50 个入口。选「多页克隆」可为每个入口设置同站页数上限，含首页最多 20 页 | 按项目归类的任务、逐项进度和可单独重试的失败记录 |
+| 查清哪里有差异 | 拖动对比线，看「差异热图」，展开「还原度明细与资源」 | 定位丢图、错位和缺字的线索，另有资源清单和交互抽检结果 |
+| 验证页面能否操作 | 对照原站抽检按钮、页签和折叠菜单，再打开预览走一遍关键流程 | 哪些控件有反应、哪些需要复核。抽检通过不代表完整业务可用 |
+| 修复局部错位 | 可选「视觉修复」把截图交给已配置的模型，重新渲染并复评候选补丁 | 只保留带来评分提升的修改。模型调用可能产生费用 |
+| 交给同事在本机运行 | 下载网站工程 ZIP，解压可信工程后运行 `bash run.sh` 或 Windows 的 `run.bat` | 含本地资源、页面、Flask 入口和依赖清单的工程。首次运行需 Python，可能需联网安装依赖 |
+| 追踪网站改版 | 在结果中点「定时克隆」，按日期、项目和站点查找历史版本 | 可按时间打开原型，单独下载或批量导出带索引的版本包 |
+
+**应该在哪个入口验收？** 独立工程可以匹配已录制的接口响应。历史库直接从 ZIP 提供页面和资源，依赖接口的操作可能无法重现。交付前请在最终使用的入口复测。[本机交互演示](docs/STUDIO.md#本机交互演示)另需手动开启。
+
+克隆范围限于浏览器能看到的前端内容。原站的后端源码、数据库、账号和支付系统仍在原服务。未触发的图片切换、实时数据和未加载的模块可能无法离线使用。
+
+<details>
+<summary><strong>引擎如何处理同一份页面</strong></summary>
+
+1. [浏览器采集](core/clone/capture.py)记录页面渲染结果与加载过的网络资源。动态内容需要留出加载时间。
+2. [下载](core/clone/download.py)与[本地化](core/clone/localize.py)利用内容寻址缓存复用相同资源，重写页面、CSS 和脚本中的引用。
+3. [视觉评分](core/clone/scoring.py)比较候选页面和原图。[交互检查](core/clone/interaction_check.py)另行比对控件操作前后的状态。工程可能先于抽检完成，结果页会更新。
+4. [工程生成](core/flask_generator.py)把页面、资源和可用的响应数据打进 ZIP。[历史库](core/history.py)保存带时间的版本，[原型预览](core/prototype.py)直接读取归档文件。
+
+[工作台指南](docs/STUDIO.md) · [部署和历史库](docs/DEPLOYMENT.md) · [接口地图](docs/UI-CONTRACT.md)
+
+</details>
+
+## 同页实测
+
+**开启评分后，Clonjurer 的独立工程有 9 个页面连续三轮完整通过，其余四种外部配置各有 8 个。** 多通过的是一个异步加载 JSON 的日程页，断开原站后依然可以切换日期。Monolith 导出速度最快。
+
+同一台 Mac，4 个内置展示页和 6 个小型动态页面，每次冷启动，重复三轮。完整通过要求宽窄两个窗口的首屏差异像素均低于 1%，且指定操作全部成功。
+
+| 导出方式 | 单页中位耗时 | 首屏通过 | 操作通过 | 完整通过 |
+| --- | ---: | ---: | ---: | ---: |
+| [Monolith](https://github.com/Y2Z/monolith/releases/tag/v2.12.0) | 0.075 s | 48/60 | 48/72 | 24/30 |
+| [website-scraper](https://github.com/website-scraper/node-website-scraper) | 0.236 s | 48/60 | 48/72 | 24/30 |
+| [website-scraper + Puppeteer](https://github.com/website-scraper/website-scraper-puppeteer) | 1.516 s | 54/60 | 48/72 | 24/30 |
+| [SingleFile CLI](https://github.com/gildas-lormeau/single-file-cli) | 4.546 s | 54/60 | 48/72 | 24/30 |
+| Clonjurer · 关闭评分 | 8.479 s | 42/60 | 48/72 | 12/30 |
+| Clonjurer · 开启评分 | 11.126 s | 57/60 | 60/72 | 27/30 |
+
+图库页的切图操作在所有配置下都失败了。Clonjurer 选择的静态版在宽屏上画面一致，但切不了图。历史预览也没能复现日程切换。这些结果只适用于本组本机样本和配置。
+
+[逐页结果、同类项目与复测方法](engine_bench/offline/README.md) · [180 条原始记录](engine_bench/offline/results.csv)
 
 ## 快速开始
 
@@ -37,22 +86,15 @@ python app.py
 
 打开[工作台](http://127.0.0.1:8899/)，为独立预览保留 `8900` 端口。也可以使用 [Docker Compose 启动](docs/DEPLOYMENT.md)。
 
-**不用模型密钥，先试一次网页归档**
+<img src="docs/assets/workspace.jpg" width="100%" alt="网址输入区和四个本地示例" />
+
+<sub>空白工作区实机截图。四个内置网站均由本机提供。</sub>
+
+**第一次克隆，用内置的 Ridge 试试**
 
 1. 点击 **Ridge** 下方的「克隆」，观察采集、打包和评分进度。
 2. 打开「查看结果」，拖动分界线对照原页和本地页面。点击「差异热图」定位变化区域。
 3. 点击「打开预览」检查交互，再下载 ZIP。在「历史库」可以按日期重新打开已保存的版本。
-
-## 适合做什么
-
-| 起点 | Studio 处理的内容 | 你能检查的结果 |
-| --- | --- | --- |
-| 获得授权的网址 | 浏览器渲染、资源采集、本地路径改写 | 截图差异、文本覆盖、资源缺失和预览 |
-| 每周更新的网站 | 定时采集，按站点和项目保存版本 | 某个时间点的原型、单版下载和批量导出 |
-| 截图或创作描述 | 生成初稿，在真实浏览器检查，再根据结果精修 | 不同宽度的排版、操作记录和历次版本 |
-| 一组品牌物料 | 让多种作品使用同一个品牌名和色板 | 文件格式、生成路径、模型返回的用量 |
-
-网页存档保留浏览器端能呈现的内容。原网站的服务器代码、数据库、账号体系和支付能力仍由原服务提供。离线交互的可用程度取决于页面实现。
 
 ## AI 创作
 
@@ -75,6 +117,7 @@ python app.py
 ## 开发与验证
 
 ```bash
+python -m unittest tests.test_engine_e2e tests.test_history
 python -m unittest tests.test_studio4 tests.test_studio4_composition tests.test_studio4_providers
 ```
 

@@ -4,22 +4,71 @@
 
 # Clonjurer Studio
 
-**Save a page you own, compare it with the original, and open it again offline.**
+**Clone a JavaScript website into a runnable local project. See what changed and test what still works.**
 
-Capture a URL in Chromium or start with a creative brief. Inspect the result in a browser, keep a dated version, and download the project.
+Give Clonjurer a URL you have permission to copy. Chromium renders the page, Studio bundles its assets into a Flask project, and you can compare it with the original, test controls and revisit earlier versions. **No AI key needed for cloning.**
 
-[**简体中文**](README.zh-CN.md) · **English** · [Quick start](#quick-start) · [Studio guide](docs/STUDIO-V4.md) · [API map](docs/UI-CONTRACT.md)
+[**简体中文**](README.zh-CN.md) · **English** · [Website cloning](#website-cloning) · [Benchmarks](#benchmarks) · [Quick start](#quick-start) · [AI Studio](#ai-studio)
 
 ![Preview](https://img.shields.io/badge/V4-developer%20preview-127353?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.13-244e43?style=flat-square)
 ![Chromium](https://img.shields.io/badge/browser-Playwright%20%2B%20Chromium-244e43?style=flat-square)
 [![GitHub stars](https://img.shields.io/github/stars/p8mpkin-sketch/Clonjurer-Studio?style=flat-square)](https://github.com/p8mpkin-sketch/Clonjurer-Studio/stargazers)
 
-<img src="docs/assets/workspace.jpg" width="100%" alt="The capture workspace with a URL field and four built-in demo sites" />
+<img src="docs/assets/comparison.jpg" width="100%" alt="Ridge compared with the locally cloned page" />
 
-<sub>The four examples run locally. The current interface is in Simplified Chinese.</sub>
+<sub>Ridge, one of four local demos. The score describes this capture only. The UI is in Simplified Chinese.</sub>
 
 </div>
+
+## Website cloning
+
+Imagine your team is replacing a homepage tomorrow. Capture the desktop and phone layouts today. Check the hero image, fonts and mobile menu, then hand off a runnable copy. After the redesign, open the earlier prototype by date.
+
+| Job | Workflow | What you get |
+| --- | --- | --- |
+| Save a dynamic page | Choose a viewport. Chromium runs scripts, scrolls for lazy content and collects rendered markup, styles, fonts and media. | A local page with rewritten references, a source screenshot and a preview. |
+| Capture a group of pages | Paste one URL per line. The workspace removes duplicates and accepts up to 50 unique URLs per batch. Multi-page mode follows same-site pages up to a configurable limit of 20 including the start page. | Per-job progress, project grouping and retries for individual failures. |
+| Find visual regressions | Drag the divider, open the heatmap and expand the resource details. | Evidence of layout shifts, text differences and missing assets. |
+| Check behavior | Compare sampled buttons, tabs and expandable controls. Try critical flows in the preview. | A separate record of which controls responded. A passing sample covers only the tested behavior. |
+| Repair layout issues | Optionally send screenshots to a configured vision model. Render and score the proposed patch again. | Only changes that improve the score are kept. Model calls can incur charges. |
+| Hand off a site | Download the ZIP. In a trusted, extracted project run `bash run.sh` or `run.bat` on Windows. | Local assets, templates, a Flask entry point and a dependency list. First launch requires Python and may need internet access for installation. |
+| Follow a redesign | Schedule another capture from the result and filter by date, project or site. | Dated prototypes, individual downloads and indexed batch exports. |
+
+**Which copy should you test?** The standalone Flask project can match recorded API responses. The history viewer serves files directly from the ZIP and may miss interactions that depend on those responses. Check the actual handoff format. A separate [local interactive demo](docs/STUDIO.md#本机交互演示) is opt-in.
+
+Cloning preserves what a browser can observe. Server source, databases, accounts and payment services stay with the original site. Unvisited states, live data and modules that never loaded can be missing offline.
+
+<details>
+<summary><strong>Follow a page through the engine</strong></summary>
+
+1. [Capture](core/clone/capture.py) records rendered content and resources observed by the browser.
+2. [Download](core/clone/download.py) and [localization](core/clone/localize.py) reuse identical content through a shared cache and rewrite references in HTML, CSS and scripts.
+3. [Visual scoring](core/clone/scoring.py) compares rendered candidates with the source. [Interaction checks](core/clone/interaction_check.py) compare control responses separately. Downloads can become available before these checks finish.
+4. [Packaging](core/flask_generator.py) bundles the page, assets and available response data. [History](core/history.py) keeps dated versions. [Prototype preview](core/prototype.py) reads files directly from each archive.
+
+[Workspace guide](docs/STUDIO.md) · [Deployment and history](docs/DEPLOYMENT.md) · [API map](docs/UI-CONTRACT.md)
+
+</details>
+
+## Benchmarks
+
+**Clonjurer with scoring passed 9 of 10 distinct pages in all three rounds.** The other exporters passed 8 each. Monolith was fastest. The extra pass came from a schedule that fetches JSON after the page opens. Clonjurer's standalone project could switch days offline.
+
+We tested four bundled landing pages and six small JavaScript fixtures on one Mac. Each tool ran in a fresh process. A full pass required less than 1% changed pixels on both initial views and every applicable interaction to work.
+
+| Export | Median per page | Views passed | Steps passed | Full passes |
+| --- | ---: | ---: | ---: | ---: |
+| [Monolith](https://github.com/Y2Z/monolith/releases/tag/v2.12.0) | 0.075 s | 48/60 | 48/72 | 24/30 |
+| [website-scraper](https://github.com/website-scraper/node-website-scraper) | 0.236 s | 48/60 | 48/72 | 24/30 |
+| [website-scraper + Puppeteer](https://github.com/website-scraper/website-scraper-puppeteer) | 1.516 s | 54/60 | 48/72 | 24/30 |
+| [SingleFile CLI](https://github.com/gildas-lormeau/single-file-cli) | 4.546 s | 54/60 | 48/72 | 24/30 |
+| Clonjurer · scoring off | 8.479 s | 42/60 | 48/72 | 12/30 |
+| Clonjurer · scoring on | 11.126 s | 57/60 | 60/72 | 27/30 |
+
+The gallery failed on every path. Clonjurer's static fallback matched the wide screenshot but lost the image switcher. The history viewer also missed the schedule's recorded response. These local measurements cover the listed configurations only.
+
+[Per-page results, similar projects and reproduction steps](engine_bench/offline/README.md) · [All 180 measurements](engine_bench/offline/results.csv)
 
 ## Quick start
 
@@ -36,6 +85,10 @@ python app.py
 ```
 
 Open [the workspace](http://127.0.0.1:8899/). Keep port `8900` available for previews.
+
+<img src="docs/assets/workspace.jpg" width="100%" alt="The capture workspace with a URL field and four built-in demo sites" />
+
+<sub>The four examples run locally. The current interface is in Simplified Chinese.</sub>
 
 **Try the first capture without a model key**
 
@@ -58,17 +111,6 @@ The first build downloads dependencies. The two ports bind to the host loopback 
 
 </details>
 
-## What you can inspect
-
-| Start with | What Studio does | What you can check |
-| --- | --- | --- |
-| An authorized URL | Renders the page, captures resources and rewrites references for local use | Screenshot comparison, text coverage, missing resources and a browser preview |
-| A recurring capture | Stores dated snapshots and groups them by site or project | A particular point in time, a prototype ZIP or a batch export |
-| A screenshot or brief | Creates a draft, opens it in a browser and records findings for revision | Layout at different widths, interaction evidence and earlier drafts |
-| A set of deliverables | Plans multiple outputs with a shared brand name and palette | File formats, generation routes and task-level usage when available |
-
-A page archive contains the rendered client experience. The source site's server code, accounts, database and payment processing stay on the original service. Dynamic behavior can vary offline.
-
 ## AI Studio
 
 <img src="docs/assets/studio.jpg" width="100%" alt="The AI Studio prompt editor, creation categories and example gallery" />
@@ -90,6 +132,7 @@ Text and image generation require configured providers. Professional video and 3
 ## Development
 
 ```bash
+python -m unittest tests.test_engine_e2e tests.test_history
 python -m unittest tests.test_studio4 tests.test_studio4_composition tests.test_studio4_providers
 ```
 
