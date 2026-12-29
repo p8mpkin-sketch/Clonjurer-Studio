@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="540" viewBox="0 0 1440 540" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="soft" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#b3f2bd" stop-opacity=".72"/>
+      <stop offset=".56" stop-color="#72dfbb" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#92e8bf" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade" x1=".2" y1=".15" x2=".12" y2=".9">
+      <stop stop-color="#5dce99" stop-opacity=".14"/>
+      <stop offset=".54" stop-color="#52d6a3" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#f6ffe9" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="veil" x1="0" y1="0" x2=".14" y2="1">
+      <stop stop-color="#fff" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".02"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset=".56" stop-color="white"/><stop offset=".97"/>
+    </linearGradient>
+    <mask id="hem"><rect width="1440" height="540" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#hem)">
+    <path d="M-10 186C205 172 235 458 574 386S914 487 1165 258Q1313 113 1460 104V534H-10Z" fill="url(#soft)"/>
+    <path d="M-8 242C145 184 306 423 537 405S979 432 1171 245C1276 143 1439 190 1450 194V498H-8Z" fill="url(#veil)"/>
+    <path d="M-4 387C236 368 173 163 538 296S975 472 1178 341S1373 290 1448 195V520H-5Z" fill="url(#shade)"/>
+    <path d="M-10 229C191 158 233 442 524 437S899 435 1128 299S1351 315 1450 190V531H-10Z" fill="url(#soft)"/>
+    <path d="M-5 280C181 431 167 241 526 339S1114 461 1245 317S1367 273 1445 210V540H-5Z" fill="url(#veil)"/>
+    <path d="M-5 432C295 378 141 152 528 319S968 391 1182 310S1342 397 1450 301V540H-5Z" fill="url(#veil)"/>
+    <g fill="none" stroke="#fff" stroke-width="1.2">
+      <path d="M-4 387C236 368 173 163 538 296S975 472 1178 341S1373 290 1448 195"/>
+      <path opacity=".72" d="M-20 166C193 164 221 438 574 372S914 473 1165 244Q1313 99 1460 90"/>
+      <path opacity=".52" d="M-20 154C201 167 196 417 574 365S914 459 1165 238Q1313 91 1460 73"/>
+      <path opacity=".87" d="M-15 308C213 447 164 254 526 345S1114 478 1245 334S1367 291 1445 246"/>
+    </g>
+  </g>
+</svg>

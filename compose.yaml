@@ -1,0 +1,25 @@
+services:
+  studio:
+    build: .
+    image: clonjurer-studio:4-preview
+    init: true
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      TZ: ${TZ:-Asia/Singapore}
+      CLONER_CONTEXTS: ${CLONER_CONTEXTS:-2}
+      CLONER_SESSION_COOKIE: clonjurer_studio_container
+    ports:
+      - "127.0.0.1:8899:8899"
+      - "127.0.0.1:8900:8900"
+    volumes:
+      - studio-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      options:
+        max-size: "8m"
+        max-file: "3"
+volumes:
+  studio-data:

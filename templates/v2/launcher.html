@@ -1,0 +1,12 @@
+<dialog v-if="launcherOpen" class="v-palette" ref="launcher" aria-label="快速前往" @cancel.prevent="closeLauncher" @click.self="closeLauncher">
+  <section>
+    <label><ico name="Search"/><input ref="quickFind" v-model="query" autocomplete="off" placeholder="搜索功能，或输入 #任务编号" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="jump-results" :aria-activedescendant="commands[choice] ? 'jump-'+choice : null" aria-label="搜索功能名称" @keydown.down.prevent="stepCommand(1)" @keydown.up.prevent="stepCommand(-1)" @keydown.enter.prevent="!$event.isComposing && chooseCommand(commands[choice])"><kbd>Esc</kbd></label>
+    <div role="listbox" id="jump-results" aria-label="搜索结果">
+      <button v-for="(item,i) in commands" :id="'jump-'+i" :key="item.id" tabindex="-1" :aria-selected="i===choice" role="option" @pointermove="choice=i" @click="chooseCommand(item)">
+        <ico :name="item.icon"/><b>[[ item.label ]]</b><span>[[ item.hint ]]</span>
+      </button>
+      </div>
+    <p v-if="!commands.length" role="status" class="jump-empty">没有匹配的功能，试试「任务」或「部署」。</p>
+    <footer>↑ ↓ 选择　 Enter 打开　 Esc 关闭</footer>
+  </section>
+</dialog>

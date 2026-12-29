@@ -1,0 +1,109 @@
+<section v-if="view==='studio'" class="s4-page" ref="s4Page" aria-label="Clonjurer Studio V4">
+  <div class="s4-hero">
+    <svg aria-hidden="true" viewBox="0 0 1440 334" preserveAspectRatio="none">
+      <path d="M0 98Q118 137 236 252T570 324H0" fill="currentColor" opacity=".035"/>
+      <path d="M1440 35Q1238 186 1200 230T860 334H1440" fill="currentColor" opacity=".044"/>
+      <g fill="none" stroke="currentColor" stroke-width="1">
+        <path v-for="n in 21" :key="n" opacity=".14" :d="'M-20 '+(80+n*8)+' Q128 '+(88+n*10)+' 248 '+(242+n*2)+' T625 328'"/>
+        <path v-for="n in 28" :key="'r'+n" opacity=".105" :d="'M1480 '+(8+n*9)+' C1250 '+(194-n*2)+' 1235 '+(280+n*5)+' 940 '+(327+n*2)"/>
+      </g>
+    </svg>
+    <div class="s4-compose">
+      <div class="s4-sign"><ico name="Sparkles" :size="17"/>Clonjurer Studio <span>V4</span></div>
+      <h1>今天想创作什么？</h1>
+      <div class="s4-prompt">
+        <textarea aria-label="创作要求" maxlength="4000" rows="3" ref="s4Input" v-model="s4.description"
+          :placeholder="s4Type?.hint || '描述你的创意，例如，为一家社区花店设计开业海报和网站…'"
+          @keydown.meta.enter.prevent="s4PreviewPlan(true)" @keydown.ctrl.enter.prevent="s4PreviewPlan(true)"></textarea>
+        <div class="s4-engines" v-if="s4Providers.length || (s4HasWeb && s4Catalog?.refine_model)">
+          <label v-if="s4HasWeb && s4Catalog?.refine_model">网页
+            <select aria-label="网页创作模式" v-model="s4.web_quality">
+              <option value="standard">标准生成</option>
+              <option value="refine">精修 · [[ s4Catalog.refine_model ]]</option>
+            </select>
+          </label>
+          <label v-for="r in s4Providers" :key="r.id">[[ r.title ]]
+            <select v-model="s4.renderers[r.id]" :aria-label="r.title+'生成引擎'">
+              <option value="auto">自动选择</option><option :value="r.key">[[ r.name ]]</option><option value="local">[[ r.local ]]</option>
+            </select>
+          </label>
+          <small v-for="j in s4Plan?.jobs.filter(j=>j.engine)" :key="j.type" :class="{'s4-err':j.missing.length}" aria-live="polite">[[ j.missing.length?'还需配置 '+j.missing.join('、'):(s4.renderers[j.type]==='auto'?j.engine+' · ':'')+j.format ]]</small>
+        </div>
+        <div class="s4-row">
+          <button class="s4-picker" @click="s4Style=!s4Style" :aria-expanded="s4Style"><ico name="SlidersHorizontal" :size="16"/>品牌与配色</button>
+          <button class="s4-picker" @click="s4ToggleMulti" :aria-pressed="s4Multi"><ico name="Layers" :size="16"/>组合创作</button>
+          <span class="s4-route" aria-live="polite" :class="{'s4-route-subtle':s4Providers.length===1 && s4Plan?.jobs.length===1}">[[ s4Pending?'分析中…':s4Plan?.jobs.map(j=>j.label).join('、') || (s4.types.length>1?s4.types.length+' 项':s4Type?.label || '自动判断') ]]</span>
+          <button class="s4-go" :disabled="!s4.description.trim() || s4Busy" @click="s4PreviewPlan(true)">预览计划<ico name="ArrowUpRight" :size="17"/></button>
+        </div>
+        <div v-if="s4Style" class="s4-identity">
+          <label>品牌名<input maxlength="60" v-model="s4.brand" placeholder="选填，整组共用"></label>
+          <label>保存到<select v-model="s4.project_id"><option value="">默认项目</option><option v-for="p in projects" :key="p.id" :value="p.id">[[ p.name ]]</option></select></label>
+          <div class="s4-tones" aria-label="色板">
+            <button v-for="(name,k) in s4Tones" :key="k" @click="s4.palette=k" :aria-pressed="s4.palette===k">
+              <i v-for="c in s4Catalog?.palettes?.[k]?.slice(0,3)" :key="c" :style="{background:c}"></i>[[ name ]]
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="s4-hint">
+        <span v-if="s4.revision_of">精修 #[[ s4.revision_of ]]，保留原稿。修改描述将创建新稿。</span>
+        <span v-else-if="s4Multi">选择多个类型，共用描述和色板，每项独立生成。</span>
+        <span v-else>预览计划不调用模型，确认后开始生成。</span>
+        <button v-if="s4.description || s4.types.length" @click="s4Clear">清空要求</button>
+        <button v-else @click="navigate('generate')">从截图生成网页 <ico name="ArrowUpRight" :size="14"/></button>
+      </div>
+    </div>
+  </div>
+  <div class="s4-body">
+    <div v-if="s4Error" class="s4-err" role="alert">[[ s4Error ]] <button v-if="!s4Catalog" @click="s4Load">重新加载</button></div>
+    <template v-if="s4Catalog">
+      <div class="s4-line"><h2>创作场景</h2><span>[[ s4List.length ]] 类 · [[ s4Catalog.count ]] 个场景</span>
+        <label class="s4-find"><ico name="Search" :size="16"/><input type="search" v-model="s4Search" placeholder="搜索场景" aria-label="搜索场景"></label>
+      </div>
+      <div class="s4-types" role="group" aria-label="生成类型">
+        <button @click="s4Pick('')" :aria-pressed="!s4.types.length">全部</button>
+        <button v-for="t in s4List" :key="t.id" :aria-pressed="s4.types.includes(t.id)" @click="s4Pick(t.id)">
+          <ico v-if="s4Multi&&s4.types.includes(t.id)" name="Check" :size="13"/>[[ t.label ]]
+        </button>
+      </div>
+      <template v-if="s4Focus||s4Search">
+        <div v-if="s4Type" class="s4-kind">
+          <img :src="'/static/studio4/'+s4Type.id+'.webp'" alt="">
+          <div><h3>[[ s4Type.label ]] <small>[[ s4Plan?.jobs.find(j=>j.type===s4Focus)?.format || s4Type.format ]]</small></h3><p>[[ s4Plan?.jobs.find(j=>j.type===s4Focus)?.engine || s4Type.hint ]]</p>
+            <p class="s4-err" v-if="s4Type.missing.length">缺少 [[ s4Type.missing.join('、') ]]</p>
+          </div>
+        </div>
+        <p v-if="!s4Gallery.length">没有匹配的场景，试试更短的关键词或切换到全部。</p>
+        <div class="s4-scenes"><button v-for="item in s4Gallery" :key="item.t.id+item.scene" :title="item.t.directions[item.scene]" @click="s4Choose(item.t,item.scene)"
+          :aria-pressed="s4.scenes[item.t.id]===item.scene">[[ item.scene ]]<ico name="ArrowUpRight" :size="15"/></button></div>
+      </template>
+      <div v-else class="s4-gallery">
+        <button v-for="{t,scene} in s4Gallery" :key="t.id" @click="s4Choose(t,scene)" :class="'s4-'+t.id" :aria-label="'试用'+scene">
+          <div><img loading="lazy" :src="'/static/studio4/'+t.id+'.webp'" :alt="scene"><i><ico name="ArrowUpRight" :size="17"/></i></div>
+          <strong>[[ scene ]]</strong><span>[[ t.label ]]</span>
+        </button>
+      </div>
+    </template>
+  </div>
+  <dialog ref="s4Review" class="s4-dialog" aria-label="确认创作计划" @cancel="s4Busy && $event.preventDefault()">
+    <template v-if="s4Plan">
+      <header class="s4-line"><h2>创作计划</h2><span>[[ s4Plan.jobs.length ]] 项作品</span><button :disabled="s4Busy" @click="$refs.s4Review.close()" aria-label="关闭创作计划"><ico name="X" :size="20"/></button></header>
+      <div class="s4-scroll">
+        <p>[[ s4Plan.description ]]</p>
+        <div v-if="s4Plan.colors.length" class="s4-swatches"><i v-for="c in s4Plan.colors" :key="c" :style="{background:c}" :title="c"></i>[[ s4Plan.brand || '统一配色' ]]</div>
+        <article v-for="j in s4Plan.jobs" :key="j.type">
+          <h3>[[ j.scene || j.label ]] <small>[[ j.format ]]</small></h3>
+          <p>[[ j.engine || j.writer || (j.type==='image'?s4Plan.image_model:j.type==='brand'?s4Plan.model+' + '+s4Plan.image_model:s4Plan.model) ]]
+            · [[ j.engine ? "最长等待 "+j.seconds[1]/60+" 分钟" : "约 "+j.seconds[0]+"–"+j.seconds[1]+" 秒" ]] · [[ j.renderer==='sound'?'由本地 Sound 工作端接收请求':j.estimate!=null?'参考 '+llmMoney(j.estimate,false,false,s4Plan.currency):'按服务商账单计费' ]]</p>
+          <p class="s4-err" v-if="j.missing.length">缺少 [[ j.missing.join('、') ]]，请先配置。</p>
+          <p v-if="j.revision_of">沿用 #[[ j.revision_of ]] 的网页源码和评审意见，独立保存本次结果。</p>
+          <details><summary>查看场景要求</summary><p>[[ j.prompt ]]</p></details>
+        </article>
+        <small>时间和费用按典型任务估算，实际取决于生成长度、修复轮次及模型计价。确认后将调用已配置的服务。</small>
+        <p class="s4-err" role="alert" v-if="s4Error">[[ s4Error ]]</p>
+      </div>
+      <footer><button :disabled="s4Busy" @click="$refs.s4Review.close()">调整计划</button>
+        <button class="s4-go" :disabled="!s4Ready||s4Busy" @click="s4Submit">[[ s4Busy?'正在提交…':'开始生成' ]]</button></footer>
+    </template>
+  </dialog>
+</section>

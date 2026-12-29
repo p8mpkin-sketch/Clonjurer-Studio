@@ -1,0 +1,42 @@
+<section v-else-if="view==='task' && (taskKind(selectedTask)==='image' || (creating && taskKind(selectedTask)==='text'))" class="art-view" aria-label="生成任务">
+  <header class="art-bar">
+    <button class="mt-btn" @click="navigate(taskReturn)" aria-label="返回任务列表"><ico name="ArrowLeft" :size="17"/></button>
+    <div><small>[[ taskKind(selectedTask)==='image'?'图片生成':'网页生成' ]] · #[[ selectedTask.id ]]</small>
+      <h1 :title="taskTitle(selectedTask)">[[ taskTitle(selectedTask) ]]</h1></div>
+    <button v-if="canWrite" class="mt-btn" @click="openTaskEdit([selectedTask])" aria-label="编辑名称和所属项目"><ico name="Pencil" :size="16"/></button>
+    <template v-if="selectedArtwork && selectedTask.status==='completed'">
+      <button v-if="canWrite" class="mt-btn" @click="editArtwork"><ico name="WandSparkles" :size="16"/>修改提示词</button>
+      <a class="mt-btn primary" :href="'/api/v4/generate/'+selectedTask.id+'/image?download=1'" download><ico name="Download" :size="16"/>下载 PNG</a>
+    </template>
+  </header>
+  {% include 'v2/studio-group.html' %}
+  <div class="art-layout">
+    <a v-if="selectedArtwork && selectedTask.status==='completed'" class="art-canvas" :href="'/api/v4/generate/'+selectedTask.id+'/image'" target="_blank" rel="noopener" aria-label="打开原图">
+      <img :src="'/api/v4/generate/'+selectedTask.id+'/image?v='+encodeURIComponent(selectedTask.updated_at)" :alt="selectedArtwork.description">
+    </a>
+    <div v-else-if="selectedTask.status==='failed'" class="art-progress" role="alert">
+      <ico name="TriangleAlert" :size="28"/><h2>图片未生成</h2><p>[[ humanError(selectedTask).advice ]]</p>
+      <button v-if="canWrite && selectedTask.request?.description" class="mt-btn primary" @click="editArtwork">修改提示词</button>
+      <button v-if="isPlatformAdmin()" class="mt-btn" @click="configureImage">配置生图服务</button>
+    </div>
+    <div v-else-if="taskKind(selectedTask)==='text' && selectedTask.status==='running'" class="cr-web">
+      <live-code :key="'lc'+selectedTask.id" :task-id="selectedTask.id" :logs="taskLogs(selectedTask.id,80)"
+        :stage="creationData.state" :pct="creationData.pct"></live-code>
+    </div>
+    <div v-else class="cr-easel">
+      <div class="cr-print" aria-hidden="true">
+        <svg viewBox="0 0 360 176" fill="none">
+          <circle cx="225" cy="65" r="39" fill="currentColor" opacity=".17"/>
+          <g fill="none" stroke="currentColor" stroke-linecap="round">
+            <path v-for="n in 19" :key="n" :opacity=".17+n*.025" :transform="'translate(0 '+n*3+')'"
+              :d="'M15 93 C70 '+(100-n*3)+' 107 '+(5+n*5)+' 160 63 S239 '+(132-n*5)+' 278 78 Q315 '+(43+n*3)+' 345 89'"/>
+          </g>
+        </svg>
+      </div>
+      <h2>[[ creationData.state ]]</h2>
+      <p>可以离开此页，完成后在任务库查看。</p>
+      <div class="cr-guides"><span v-for="g in creationData.guides" :key="g">[[ g ]]</span></div>
+    </div>
+    {% include 'v2/creation-record.html' %}
+  </div>
+</section>

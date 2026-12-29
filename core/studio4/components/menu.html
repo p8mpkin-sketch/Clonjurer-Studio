@@ -1,0 +1,56 @@
+<style>
+body{background:#f8f5ec;color:#213734;--seal:#a6311d;--rule:#c7cdc0;--brush:#374d49;font-family:"Songti SC","STSong","Noto Serif SC",serif;padding:clamp(18px,4vw,56px) clamp(16px,5vw,74px)}
+main{width:min(1140px,100%);margin:auto}header{display:grid;grid-template-columns:1fr 2fr;gap:2%;align-items:center;border-bottom:2px solid;padding-bottom:12px}
+header p{color:var(--seal);font:bold clamp(14px,1.5vw,18px)/1.6 serif;letter-spacing:.22em}h1{font-size:clamp(52px,7vw,92px);letter-spacing:.08em;margin:8px 0}header svg{width:100%;height:auto;animation:rise .6s ease-out}
+nav{display:flex;gap:6px 24px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--rule)}nav button{padding:6px 19px;font-size:18px;font-weight:630;color:#42544b}nav button[aria-pressed=true]{background:#27433b;color:#fdfbf1;border-radius:3px}nav button:hover{box-shadow:inset 0 -2px #9c4332}
+section{display:grid;grid-template-columns:1fr 1fr;gap:0 7%;margin:8px 0 24px}
+.dish{padding:26px 0;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--rule);text-align:left;font-size:clamp(21px,2vw,27px);font-weight:650}
+.dish:after{content:'›';font:24px/1 system-ui;color:#65776d}.dish:hover{color:var(--seal)}.dish i{flex:1;border-bottom:2px dotted #c3c8bb;min-width:10px}.dish strong{color:var(--seal);font:530 .87em/1.4 Georgia,serif}
+footer{font-size:15px;color:#52625b;letter-spacing:.08em;display:flex;justify-content:space-between}
+dialog{padding:clamp(22px,5vw,44px);background:#fbf8ed;width:475px;border-radius:5px;box-shadow:0 28px 100px #15292355;border-top:5px solid var(--seal)}
+dialog small{font-size:16px;color:var(--seal);letter-spacing:.17em}h2{font-size:33px;margin:12px 0 22px;border-bottom:1px solid var(--rule);padding-bottom:22px}
+dl{margin:0;line-height:1.9;font-size:18px}dt{color:var(--seal);font-size:15px;font-weight:600}dd{margin:4px 0 18px}
+dialog button{width:100%;padding:12px;background:#23443c;color:white;border-radius:3px}#boat{animation:sway 5s ease-in-out infinite;transform-origin:53% 79%}@keyframes sway{50%{transform:translateY(-2px) rotate(.8deg)}}
+@media(max-width:680px){header{grid-template-columns:1fr 2.1fr;padding:12px 0 20px}h1{font-size:clamp(31px,9vw,45px)}header p{font-size:13px;letter-spacing:.08em}nav{gap:4px;padding:12px 0;justify-content:space-between}nav button{font-size:15px;padding:5px 8px}section{grid-template-columns:1fr}dialog{margin:auto 0 0;max-width:100%;width:100%;border-radius:22px 22px 0 0;border-top:0;padding:28px 22px max(22px,env(safe-area-inset-bottom))}footer{font-size:13px;letter-spacing:0}.dish{font-size:20px;padding:17px 0}.dish strong{font-size:18px}}
+.guide{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:20px;color:#506258;font:14px/1.6 system-ui}
+.guide b{font-weight:600;color:var(--seal)}
+dialog button{position:absolute;right:12px;top:12px;width:44px;height:44px;padding:0;border-radius:50%;color:#23443c;background:transparent;font:28px/1.4 system-ui}
+dialog button:hover{background:#eae7d9}dialog small{display:block;padding-right:36px}
+@media(max-width:450px){.guide{font-size:13px;letter-spacing:0}.dish{padding:19px 0}}
+</style>
+<main><header><div><p data-copy="subtitle"></p><h1 data-copy="title"></h1></div>
+<svg viewBox="0 0 740 270" role="img" aria-label="水墨远山、篷船与岸边苇草">
+<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#829b93"/><stop offset="1" stop-color="#faf7ed"/></linearGradient><filter id="ink"><feTurbulence baseFrequency=".043" numOctaves="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11"/></filter>
+<g id="reed"><path d="M0 0Q-8-75-38-113M0-2Q3-90 8-130M0-7Q12-54 47-79" fill="none" stroke="#2b4840" stroke-width="2"/><path d="M-13-55Q-46-88-57-76Q-39-77-13-55M-9-35Q-15-70 10-103Q-18-79-9-35M-3-16Q20-55 28-43Q16-43-3-16M3-60Q-2-110-18-108Q-8-108 3-60M6-92Q16-129 32-119Q20-120 6-92M12-43Q43-62 62-50Q41-56 12-43" fill="#24483f"/><path d="M-36-111q-26-6-29-28q18 4 29 28M8-126q-5-21 7-32q5 15-7 32M43-75q7-24 27-24q-7 13-27 24" fill="#9b8968"/></g></defs>
+<circle cx="445" cy="69" r="43" fill="#b84931"/>
+<g filter="url(#ink)"><path d="M5 155Q77 103 109 113L186 65 226 76 266 54 334 114 400 99 444 117 523 65 597 107 662 91 723 133V181H5" fill="url(#wash)" opacity=".6"/>
+<path d="M20 169L94 143 144 149 199 115 238 124 271 105 358 156 435 126 471 138 554 94 623 133 703 116V178Z" fill="url(#wash)"/>
+<path d="M22 179q134-68 227-14l64 14M410 180Q610 113 721 175Z" fill="#6e8278" opacity=".46"/></g>
+<g fill="none" stroke="#8c9e92" stroke-linecap="round"><path d="M22 181h206m32 0h72m88 0h204M81 190h184m138 0h300M35 201h168m247 0h122M45 216h622M201 231h330m-42 10H226"/><path d="M195 223h278m-173 12h88" stroke-width="3"/></g>
+<g id="boat" fill="#192e2b"><path d="M179 190q110 27 267 2q-16 23-45 24H229q-30 0-50-26Z"/><path d="M232 195q24-76 106-42q24 12 26 42Z" fill="#7a7561"/><path d="M232 195q14-59 57-48q29 9 31 48Z"/><path d="M292 147q29-4 42 46m-22-45q25 3 37 45m-17-40q23 11 29 40" fill="none" stroke="#253631" stroke-width="3"/>
+<path d="M380 200l8-26-4-15q3-9 13-8l16 16-3 4-13-7 6 35h-8l-4-18-5 19Z"/><circle cx="390" cy="145" r="7"/><path d="M372 144l18-13 21 12Z"/><path d="M377 119l63 108" stroke="#1b302b" stroke-width="2"/></g>
+<g stroke="#263f38" stroke-linecap="round" fill="none" stroke-width="2.6"><path d="M300 37q11-3 17 6q5-12 17-13M348 54q9-6 17 1q4-9 13-10M376 20q6 0 13 4q4-8 12-9"/></g>
+<use href="#reed" transform="translate(94 229) scale(.74)"/><use href="#reed" transform="translate(57 238) scale(.51)"/><use href="#reed" transform="translate(655 245) scale(-1.05 1.21)"/><use href="#reed" transform="translate(579 246) scale(.71 .83)"/><use href="#reed" transform="translate(690 246) scale(.62)"/>
+<path d="M12 244q70-28 168-2l-41 6-125 1M500 252q50-21 96-10q70-28 135 3l-16 7" fill="#3c5548"/>
+</svg></header><nav aria-label="菜品分类"></nav><div class="guide"><b id="count" role="status"></b><span>点菜名看食材与口味</span></div><section></section></main>
+<dialog data-studio="detail" aria-labelledby="name"><small id="category"></small><h2 id="name"></h2><dl><dt>主要食材</dt><dd id="ingredients"></dd><dt>口味</dt><dd id="taste"></dd></dl><button data-studio="close" aria-label="关闭详情">×</button></dialog>
+<script>
+bind();
+const menu=$('section'),modal=$('dialog'),categories=['全部',...new Set(D.items.map(i=>i.category))];
+categories.forEach((label,i)=>$('nav').append(button(label,()=>show(i),'','category')));
+function show(i){
+ $$('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+ menu.replaceChildren();const items=i?D.items.filter(d=>d.category===categories[i]):D.items;
+ for(const [index,d] of items.entries()){
+ const b=button(null,()=>{for(const id of ['name','ingredients','taste'])$('#'+id).textContent=d[id];$('#category').textContent=d.category+'　¥'+d.price;modal.showModal()},'dish enter','dish');
+ b.style.animationDelay=Math.min(220,24*index)+'ms';b.style.animationFillMode='backwards'; b.append(node('span',d.name),node('i'),node('strong','¥'+d.price));menu.append(b)
+ }
+ $('#count').textContent=categories[i]+' · '+items.length+' 道'
+}
+$('dialog button').onclick=()=>modal.close();modal.onclick=e=>{
+ const r=modal.getBoundingClientRect();
+ if(e.target===modal&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))modal.close()
+};
+$('nav').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const i=($$('nav button').indexOf(e.target)+(e.key==='ArrowLeft'?-1:1)+categories.length)%categories.length;show(i);$$('nav button')[i].focus()}};
+show(0)
+</script>

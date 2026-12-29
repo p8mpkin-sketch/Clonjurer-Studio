@@ -1,0 +1,168 @@
+<div v-if="view==='create'" class="flex flex-col flex-1 min-h-0 min-w-0">
+ <div class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+ <div class="v-config">
+  <div class="pg-head"><div><h1 class="pg-title">克隆配置</h1>
+    <p class="pg-meta">从工作台带入地址，或批量导入 TXT 和 CSV 文件。</p></div>
+    <select class="mt-select" v-model="currentProjectId" aria-label="保存到项目"><option value="">默认项目</option><option v-for="p in projects" :value="p.id">[[ p.name ]]</option></select>
+  </div>
+  <section>
+    <div class="rounded-xl border border-white/[0.1] bg-slate-900 p-4 space-y-3">
+      <label for="clone-urls" class="text-[12px] font-semibold text-slate-300 flex items-center gap-1.5">要克隆的网址
+        <span class="text-[11px] text-slate-500 font-normal">· 粘贴一个或多个，一行一个，一次最多 50 个</span>
+      </label>
+      <textarea id="clone-urls" v-model="urlsText" @input="submitError=''" :rows="Math.min(8, Math.max(2, urlCount + 1))" spellcheck="false"
+        @keydown.meta.enter.prevent="submit()" @keydown.ctrl.enter.prevent="submit()"
+        placeholder="https://example.com&#10;粘贴多行时自动按批量处理"
+        class="w-full rounded-xl bg-slate-950/80 border border-white/[0.10] px-3 py-2.5 text-[13px] font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-400/70 resize-y custom-scroll"></textarea>
+      <div v-if="urlCount" class="text-[11px] text-slate-500 -mt-1"><template v-if="cloneInput.duplicates">去重 [[ cloneInput.duplicates ]] 个 · </template>识别到 <b class="text-slate-300 tnums">[[ urlCount ]]</b> 个网址[[ urlCount > 1 ? '，将作为一个批次克隆' : '' ]] · ⌘/Ctrl + 回车 开始</div>
+      <!-- 交付形态: 同一个克隆任务, 产出网站工程 / 桌面应用 / Android 应用 -->
+      <div class="space-y-1.5">
+        <div class="text-[10px] text-slate-500 tracking-[0.16em] font-semibold flex items-center gap-1.5">交付形态
+          <span class="tracking-normal font-normal text-slate-600">· 任务完成后自动构建，在任务卡片下载</span></div>
+        <div class="grid grid-cols-3 gap-2">
+          <button v-for="d in deliveries" :key="d.id" @click="form.package=d.id" :title="d.hint"
+            :class="form.package===d.id ? 'border-slate-400 bg-slate-500/10 text-slate-50' : 'border-white/[0.06] bg-slate-950/50 text-slate-400 hover:border-white/[0.12] hover:text-slate-300'"
+            class="rounded-xl border px-2.5 py-2 text-left transition-all">
+            <div class="flex items-center gap-1.5 text-[10.5px] font-medium"><i :data-lucide="d.icon" class="w-3.5 h-3.5"></i>[[ d.label ]]</div>
+            <div class="text-[9px] text-slate-500 mt-0.5 leading-snug">[[ d.sub ]]</div>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button @click="advOpen=!advOpen"
+          class="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-slate-100 transition-all">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>高级克隆配置
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200" :class="advOpen ? 'rotate-180' : ''"></i>
+        </button>
+        <div class="flex items-center gap-2">
+          <span v-if="submitError" class="text-[10px] text-rose-400" role="alert">[[ submitError ]] <button v-if="currentBatchId && submitError.startsWith('已提交')" class="dash-link" @click="goModule('tasks')">查看本批</button></span>
+          <button @click="$refs.fileInput.click()"
+            class="flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border border-white/[0.07] bg-slate-950/60 text-slate-400 hover:text-slate-100 hover:border-white/[0.18] transition-all">
+            <i data-lucide="upload" class="w-3 h-3"></i>导入 .txt / .csv
+          </button>
+          <input ref="fileInput" type="file" accept=".txt,.csv,text/plain" class="hidden" @change="handleImportFile">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中部: 高级克隆配置(可折叠, 3 列策略网格) -->
+  <section v-show="advOpen" class="flex-1 overflow-y-auto custom-scroll px-6 pb-4 space-y-4">
+
+    <!-- 下载策略: 3 列网格卡片 -->
+    <div class="space-y-2">
+      <label class="text-[10px] text-slate-500 tracking-[0.16em] font-semibold">抓取设置</label>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="rounded-xl border p-2.5 space-y-2 transition-all"
+          :class="form.mode==='crawler' ? 'border-slate-400 bg-slate-500/[0.06]' : 'border-white/[0.06] bg-slate-950/50'">
+          <div class="text-[10.5px] font-medium text-slate-300">抓取深度</div>
+          <div class="flex flex-col gap-1">
+            <button @click="form.mode='single'"
+              :class="form.mode==='single' ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'text-slate-500 border-white/[0.06] hover:text-slate-300'"
+              class="text-[10px] px-2 py-1.5 rounded-lg border transition-all text-left">单页极速</button>
+            <button @click="form.mode='crawler'"
+              :class="form.mode==='crawler' ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'text-slate-500 border-white/[0.06] hover:text-slate-300'"
+              class="text-[10px] px-2 py-1.5 rounded-lg border transition-all text-left">同域深入</button>
+          </div>
+          <div v-if="form.mode==='crawler'" class="flex items-center gap-1.5 fade-in">
+            <input type="range" min="1" max="20" v-model.number="form.maxPages" class="flex-1 accent-indigo-500 h-1">
+            <span class="text-[10px] font-mono text-indigo-300 tnums">[[ form.maxPages ]]</span>
+          </div>
+        </div>
+        <div class="rounded-xl border border-white/[0.06] bg-slate-950/50 p-2.5 space-y-2">
+          <div class="text-[10.5px] font-medium text-slate-300">页面加载超时</div>
+          <div class="flex items-center gap-1.5">
+            <input v-model.number="form.renderTimeout" placeholder="自动" type="number" min="5" max="120"
+              class="w-full rounded-lg bg-slate-950/80 border border-white/[0.08] px-2 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500/60">
+            <span class="text-[10px] text-slate-500 shrink-0">秒</span>
+          </div>
+          <div class="text-[9px] text-slate-600 leading-snug">单页加载上限 5-120 秒，超时按已就绪内容继续固化</div>
+        </div>
+        <div class="rounded-xl border border-white/[0.06] bg-slate-950/50 p-2.5 space-y-1.5">
+          <div class="text-[10.5px] font-medium text-slate-300">设备视口</div>
+          <button v-for="vp in viewports" :key="vp.id" @click="form.viewport=vp.id"
+            :class="form.viewport===vp.id ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'text-slate-500 border-white/[0.06] hover:text-slate-300'"
+            class="w-full text-[10px] px-2 py-1 rounded-lg border transition-all text-left flex items-center justify-between">
+            <span>[[ vp.label ]]</span><span class="font-mono tnums">[[ vp.size ]]</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 高阶工程开关: 3 列 Toggle 卡片 -->
+    <div class="space-y-2">
+      <label class="text-[10px] text-slate-500 tracking-[0.16em] font-semibold">高级选项</label>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" role="switch" :aria-checked="form[tg.key]" :aria-label="tg.label" v-for="tg in toggles" v-show="tg.key!=='offlineDemo' || (form.mode==='single' && !form.package && !form.proxy && !form.disableHydration)" :key="tg.key" @click="form[tg.key]=!form[tg.key]"
+          class="rounded-xl border p-2.5 text-left transition-all select-none"
+          :class="form[tg.key] ? 'border-slate-400 bg-slate-500/[0.06]' : 'border-white/[0.06] bg-slate-950/50 hover:border-white/[0.12]'"
+          :title="tg.hint">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="text-[10.5px] font-medium leading-tight" :class="form[tg.key] ? 'text-indigo-200' : 'text-slate-400'">[[ tg.label ]]</div>
+            <span aria-hidden="true"
+              :class="form[tg.key] ? 'bg-indigo-600' : 'bg-slate-700/80'"
+              class="relative w-8 h-4 rounded-full transition-colors shrink-0">
+              <span :class="form[tg.key] ? 'translate-x-4' : 'translate-x-0'"
+                class="absolute left-0.5 top-0.5 w-3 h-3 bg-white rounded-full shadow transition-transform"></span>
+            </span>
+          </div>
+          <div class="text-[9px] mt-1 leading-snug" :class="form[tg.key] ? 'text-slate-400' : 'text-slate-600'">[[ tg.hint ]]</div>
+        </button>
+      </div>
+
+        <!-- AI 视觉闭环修复 -->
+        <div class="pt-2 border-t border-white/[0.06] space-y-2">
+          <div class="flex items-center justify-between gap-2 py-1">
+            <div class="min-w-0">
+              <div class="text-[11px] text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-fuchsia-400"></i>启用大模型视觉闭环修复
+              </div>
+              <div class="text-[9.5px] text-slate-500">低于 [[ aiDefaults.threshold ?? 85 ]] 分时将两张截图发送给配置的模型，可能产生费用。</div>
+            </div>
+            <button type="button" role="switch" aria-label="启用模型视觉修复" :aria-checked="form.aiRepair" @click="form.aiRepair=!form.aiRepair"
+              :class="form.aiRepair ? 'bg-indigo-600' : 'bg-slate-700/80'"
+              class="relative w-9 h-5 rounded-full transition-colors shrink-0">
+              <span :class="form.aiRepair ? 'translate-x-4' : 'translate-x-0'"
+                class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform"></span>
+            </button>
+          </div>
+          <div v-show="form.aiRepair" class="space-y-1.5 fade-in">
+            <input v-model="form.aiKey" type="password" spellcheck="false" autocomplete="off"
+              :placeholder="aiKeyConfigured ? 'API Key 已由环境变量提供，此处可覆盖' : '大模型 API Key（如 DeepSeek，留空则用环境变量 CLONER_AI_KEY）'"
+              class="w-full rounded-lg bg-slate-950/70 border border-white/[0.07] p-2 text-[11px] font-mono text-slate-200 placeholder-slate-600">
+            <div class="grid grid-cols-2 gap-1.5">
+              <input v-model="form.aiModel" spellcheck="false" :placeholder="aiDefaults.model || '模型名'"
+                class="rounded-lg bg-slate-950/70 border border-white/[0.07] p-2 text-[10px] font-mono text-slate-200 placeholder-slate-600">
+              <input v-model="form.aiBaseUrl" spellcheck="false" :placeholder="aiDefaults.base_url || 'API Base URL'"
+                class="rounded-lg bg-slate-950/70 border border-white/[0.07] p-2 text-[10px] font-mono text-slate-200 placeholder-slate-600">
+            </div>
+            <div class="text-[9px] text-slate-600 leading-relaxed">OpenAI 兼容 /chat/completions 接口；视觉闭环要求多模态模型。请先配置模型再启用，不影响确定性克隆管线。</div>
+            <div v-if="isPlatformAdmin()" class="flex items-center justify-between pt-1.5 border-t border-white/[0.05]">
+              <span class="text-[9.5px]" :class="aiKeyConfigured ? 'text-emerald-400/80' : 'text-slate-500'">
+                [[ aiKeyConfigured ? '平台已配置: ' + (aiDefaults.model || '默认模型') : '平台未配置模型（此处填 Key 仅本次批次生效）' ]]
+              </span>
+              <button @click="navigate('settings')"
+                class="flex items-center gap-1 px-2 py-1 rounded-md border border-fuchsia-500/30 bg-fuchsia-500/10 text-[9.5px] text-fuchsia-300 hover:bg-fuchsia-500/20 transition-all">
+                <i data-lucide="settings-2" class="w-3 h-3"></i>去模型配置中心
+              </button>
+            </div>
+          </div>
+        </div>
+    </div>
+  </section>
+
+  </div>
+ </div>
+ <div class="config-actions">
+  <section class="space-y-2">
+    <button @click="submit" :disabled="submitting"
+      class="w-full py-3 rounded-xl font-semibold text-sm text-white ui-primary disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+      <i :data-lucide="submitting ? 'loader-2' : 'play'" :class="submitting ? 'w-4 h-4 animate-spin' : 'w-4 h-4'"></i>
+      [[ submitting ? '正在提交…' : (urlCount > 1 ? ('开始克隆 ' + urlCount + ' 个站点') : '开始克隆') ]]
+    </button>
+    <div class="text-[9.5px] text-slate-600 text-center leading-relaxed">
+      提交后可以在任务库跟进，工程就绪后即可预览或下载。
+    </div>
+  </section>
+ </div>
+</div>

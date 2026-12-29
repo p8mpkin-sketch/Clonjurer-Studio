@@ -1,0 +1,131 @@
+<div v-if="view==='links'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">短链管理</h1>
+        <div class="pg-meta">创建和管理访问链接，查看点击统计。</div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <input v-model="links.q" @input="loadLinksSoon()" class="mt-input lk-search" placeholder="搜索名称 / 目标地址 / 备注" aria-label="搜索短链任务">
+        <button v-if="canWrite && (links.tasks.length || links.q)" type="button" class="mt-btn primary" @click="openLinkCreate()"><i data-lucide="plus" class="w-4 h-4"></i>新建短链任务</button>
+      </div>
+    </div>
+
+    <div class="pg-kpis lk-kpis">
+      <div class="pg-kpi"><div class="pg-kpi-label">短链任务</div><div class="pg-kpi-num">[[ links.kpis.tasks ]]</div></div>
+      <div class="pg-kpi"><div class="pg-kpi-label">短链</div><div class="pg-kpi-num">[[ links.kpis.links ]]</div><div class="pg-kpi-sub">只算生成成功的</div></div>
+      <div class="pg-kpi"><div class="pg-kpi-label">总点击</div><div class="pg-kpi-num">[[ links.kpis.clicks ]]</div><div class="pg-kpi-sub">经本站短链跳转累计</div></div>
+    </div>
+
+    <section class="mt-panel">
+      <div v-if="links.tasks.length" class="mt-row lk-row mt-row-head"><span>名称</span><span class="lk-c-target">目标地址</span><span class="lk-c-svc">服务商</span><span>状态</span><span class="lk-num">点击</span><span class="lk-c-time">创建时间</span><span></span></div>
+      <div v-for="st in links.tasks" :key="st.id" class="mt-row lk-row">
+        <div class="min-w-0">
+          <div class="text-[14px] text-slate-100 truncate">[[ st.name ]]</div>
+          <div class="text-[12px] text-slate-500 tnums">SL-[[ String(st.seq).padStart(3, '0') ]] · [[ st.link_count ]] 条短链<template v-if="st.failed_count"> · [[ st.failed_count ]] 家失败</template></div>
+        </div>
+        <div class="lk-c-target min-w-0"><span class="lk-target" :title="st.target_url">[[ st.target_url.replace(/^https?:\/\//, '') ]]</span></div>
+        <div class="lk-c-svc lk-svcs" :title="st.services.length ? st.services.map(linkServiceName).join('、') : ('偏好 ' + linkServiceName(st.service) + '，还没有生成')">
+          <span v-for="s in (st.services.length ? st.services.slice(0, 2) : [st.service])" :key="s" class="lk-svc" :class="st.services.length ? '' : 'pref'">[[ linkServiceName(s) ]]</span>
+          <span v-if="st.services.length > 2" class="lk-svc more tnums">+[[ st.services.length - 2 ]]</span>
+        </div>
+        <div class="dp-state" :class="st.status">
+          <span v-if="st.status==='running'" key="spin" class="inline-flex"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i></span><span v-else key="dot" class="dot"></span><span>[[ linkStatusText(st.status) ]]</span>
+        </div>
+        <div class="lk-num">[[ st.total_clicks ]]</div>
+        <div class="lk-c-time text-[12px] text-slate-500 tnums">[[ (st.created_at || '').slice(5, 16) ]]</div>
+        <div class="lk-acts flex items-center justify-end gap-0.5">
+          <button type="button" class="mt-icon" title="详情" aria-label="详情" @click="openLinkTask(st)"><i data-lucide="eye" class="w-4 h-4"></i></button>
+          <button v-if="canWrite" type="button" class="mt-icon" title="编辑" aria-label="编辑" :disabled="st.status==='running'" @click="openLinkEdit(st)"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+          <a :href="'/api/v4/link-tasks/' + st.id + '/export?format=csv'" class="mt-icon" title="导出 CSV" aria-label="导出 CSV"><i data-lucide="download" class="w-4 h-4"></i></a>
+          <button v-if="canWrite" type="button" class="mt-icon" title="删除" aria-label="删除" @click="deleteLinkTask(st)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div v-if="!links.tasks.length && links.q.trim()" key="lk-nomatch" class="pg-empty">没有匹配「[[ links.q.trim() ]]」的短链任务</div>
+      <div v-else-if="!links.tasks.length" key="lk-empty" class="pg-empty lg">
+        <ico name="Link"/><strong>创建第一条分享链接</strong>
+        <span>为已发布的页面生成简短地址，集中查看每个链接的访问量。</span>
+        <button v-if="canWrite" type="button" class="mt-btn primary" @click="openLinkCreate()">新建短链任务</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 新建短链任务 -->
+  <div v-if="links.creating" class="fixed inset-0 flex items-center justify-center bg-black/50" style="z-index:75" @click.self="links.creating=false">
+    <form class="mt-modal" role="dialog" aria-modal="true" aria-labelledby="lk-create-title" @submit.prevent="links.editId ? saveLinkEdit() : createLinkTask()">
+      <h3 id="lk-create-title">[[ links.editId ? '编辑短链任务' : '新建短链任务' ]]</h3>
+      <p v-if="links.editId">改目标地址不会影响已经生成的短链，它们仍指向原地址；重新生成后用新地址。</p>
+      <p v-else>默认生成本站短码，不依赖外网，每次点击都计数。也可以再用公共缩链服务生成一条，它会指向本站短码，点击同样计数；指定一家失败时自动换下一家。</p>
+      <label for="lk-name">名称</label>
+      <input id="lk-name" v-model="links.form.name" class="mt-input" maxlength="120" placeholder="例如：活动落地页" required>
+      <label for="lk-target">目标地址</label>
+      <input id="lk-target" v-model="links.form.target_url" class="mt-input font-mono" spellcheck="false" placeholder="https://example.com/page" required>
+      <label for="lk-service">偏好服务</label>
+      <select id="lk-service" v-model="links.form.service" class="mt-select">
+        <option value="local">本站短码（推荐，不依赖外网）</option>
+        <option value="all">本站短码 + 每家公共服务各一条</option>
+        <option v-for="pv in links.providers" :key="pv.key" :value="pv.key">[[ pv.name ]][[ pv.supports_ip ? '' : '（不支持 IP 地址）' ]][[ pv.available === false ? ' · 预检不通' : '' ]]</option>
+      </select>
+      <div v-if="linkTargetIsIp && links.form.service==='urlasia'" class="ui-hint">目标是 IP 地址，url.asia 不收，会自动换下一家。</div>
+      <label for="lk-clone">关联克隆任务（可选）</label>
+      <select id="lk-clone" v-model="links.form.clone_task_id" class="mt-select">
+        <option value="">不关联</option>
+        <option v-for="t in tasks" :key="t.id" :value="t.id">#[[ t.id ]] [[ t.domain ]]</option>
+      </select>
+      <label for="lk-note">备注（可选）</label>
+      <input id="lk-note" v-model="links.form.note" class="mt-input" maxlength="300" placeholder="用途说明">
+      <label v-if="!links.editId" class="flex items-center gap-2"><input type="checkbox" v-model="links.form.generate">创建后立即生成</label>
+      <div v-if="links.error" class="ui-hint lk-err">[[ links.error ]]</div>
+      <div class="flex justify-end gap-2 mt-2">
+        <button type="button" class="mt-btn" @click="links.creating=false">取消</button>
+        <button type="submit" class="mt-btn primary" :disabled="links.busy">[[ links.editId ? (links.busy ? '保存中…' : '保存') : (links.busy ? '创建中…' : '创建') ]]</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 任务详情 -->
+  <div v-if="links.detail" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="closeLinkTask()">
+    <div class="mt-modal wide" role="dialog" aria-modal="true" aria-labelledby="lk-detail-title">
+      <div class="flex items-center gap-3">
+        <h3 id="lk-detail-title" class="flex-1 truncate">[[ links.detail.name ]]</h3>
+        <button type="button" class="mt-icon" title="关闭" aria-label="关闭" @click="closeLinkTask()"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="tnums">SL-[[ String(links.detail.seq).padStart(3, '0') ]] · [[ linkServiceName(links.detail.service) ]] · [[ linkStatusText(links.detail.status) ]]<template v-if="links.detail.clone_task_id"> · 克隆 #[[ links.detail.clone_task_id ]] [[ links.detail.clone_domain ]]</template><template v-if="links.detail.note"> · [[ links.detail.note ]]</template></p>
+      <div class="mt-link"><input :value="links.detail.target_url" readonly aria-label="目标地址" @focus="$event.target.select()">
+        <button type="button" class="mt-icon sm" title="复制目标地址" aria-label="复制目标地址" @click="copyText(links.detail.target_url)"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button></div>
+      <div class="pg-stats lk-stats">
+        <div><span>短链</span><b>[[ links.detail.link_count ]]</b></div>
+        <div><span>失败</span><b>[[ links.detail.failed_count ]]</b></div>
+        <div><span>点击</span><b>[[ links.detail.total_clicks ]]</b></div>
+      </div>
+      <div class="lk-links">
+        <div v-for="l in links.detail.links" :key="l.id" class="mt-line lk-line" :class="l.ok ? '' : 'bad'">
+          <span class="lk-svc">[[ linkServiceName(l.service) ]]</span>
+          <div class="min-w-0 flex-1">
+            <template v-if="l.ok">
+              <a :href="l.short_url" target="_blank" rel="noopener" class="dp-link truncate block" :title="l.short_url">[[ l.short_url.replace(/^https?:\/\//, '') ]]</a>
+              <div v-if="l.service !== 'local'" class="lk-sub truncate"><template v-if="l.extras && l.extras.via_local === false">平台地址是本机或内网，这条公共短链直接指向目标，点击不计数；计数请用 [[ l.local_url ]]</template><template v-else>指向本站 [[ l.local_url ]]，点击计数</template><template v-if="l.extras && l.extras.fallback"> · 指定的 [[ linkServiceName(l.extras.requested) ]] 失败，已顺延</template></div>
+            </template>
+            <div v-else class="lk-sub lk-err truncate" :title="l.extras && l.extras.error">失败：[[ (l.extras && l.extras.error) || '未知原因' ]]</div>
+          </div>
+          <span class="lk-num" :title="l.ok ? '点击数' : ''">[[ l.ok ? l.clicks : '—' ]]</span>
+          <div class="lk-line-acts">
+            <template v-if="l.ok">
+              <button type="button" class="mt-icon sm" title="复制计数短链" aria-label="复制计数短链" @click="copyText(l.local_url)"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+              <a :href="l.local_url" target="_blank" rel="noopener" class="mt-icon sm" title="打开（计一次点击）" aria-label="打开计数短链" @click="bumpLocalClick(l)"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
+            </template>
+            <button v-if="canWrite" type="button" class="mt-icon sm" title="删除这条" aria-label="删除这条" @click="deleteLinkRow(l)"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+        <div v-if="!links.detail.links.length" class="pg-empty">[[ links.detail.status==='running' ? '正在生成…' : '还没有短链，点「生成」试试' ]]</div>
+      </div>
+      <div class="flex items-center justify-end gap-2 mt-2">
+        <button v-if="canWrite && links.detail.status!=='running'" type="button" class="mt-btn" @click="openLinkEdit(links.detail)"><i data-lucide="pencil" class="w-4 h-4"></i>编辑</button>
+        <a :href="'/api/v4/link-tasks/' + links.detail.id + '/export?format=txt'" class="mt-btn">导出 TXT</a>
+        <a :href="'/api/v4/link-tasks/' + links.detail.id + '/export?format=csv'" class="mt-btn">导出 CSV</a>
+        <button v-if="canWrite && links.detail.status==='running'" key="lk-gen-run" type="button" class="mt-btn primary" disabled><i data-lucide="loader" class="w-4 h-4 animate-spin"></i>生成中…</button>
+        <button v-else-if="canWrite" key="lk-gen" type="button" class="mt-btn primary" @click="regenLinks()"><i data-lucide="refresh-cw" class="w-4 h-4"></i>[[ links.detail.links.length ? '重新生成' : '生成' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>

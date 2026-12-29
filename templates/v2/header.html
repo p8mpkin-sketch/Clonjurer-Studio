@@ -1,0 +1,45 @@
+<header class="v-bar" role="banner">
+  {% include 'v2/navigation.html' %}
+  <div class="v-actions">
+    <button class="v-status" @click="showBench('engine')" :class="{warn:['连接中断','磁盘不足','队列暂停'].includes(engineStatus)}" :aria-label="engineStatus"><i></i> <span>[[ engineStatus ]]</span></button>
+    <button class="v-icon v-find" @click="openLauncher" title="搜索功能  ⌘ / Ctrl + K" aria-label="搜索功能" aria-keyshortcuts="Control+k Meta+k"><ico name="Search" :size="18"/><span>搜索</span><kbd>[[ commandKey ]] K</kbd></button>
+    <button class="v-icon v-wide" @click="toggleConsole" aria-label="实时日志" title="实时日志"><ico name="Terminal"/></button>
+
+    <div class="v-anchor">
+      <button class="v-icon" @click.stop="togglePanel('theme')" title="外观" aria-label="外观" :aria-expanded="panel==='theme'"><ico :name="themeMode==='dark'?'Moon':'Sun'"/></button>
+      <div v-if="panel==='theme'" class="v-pop">
+        <button v-for="item in themeOptions" @click="setTheme(item.id)">[[ item.label ]]<ico v-if="themeMode===item.id" name="Check"/></button>
+      </div>
+    </div>
+    <div class="v-anchor">
+      <button class="v-icon" @click.stop="togglePanel('more')" title="更多操作" aria-label="更多操作" :aria-expanded="panel==='more'"><ico name="Ellipsis"/></button>
+      <div v-if="panel==='more'" class="v-pop">
+        <button @click="showBench('settings')"><ico name="Settings2"/>工作台偏好</button>
+        <button aria-label="使用帮助" @click="showBench('help')"><ico name="Book"/>使用指南</button>
+        <button @click="toggleConsole"><ico name="Terminal"/>实时日志</button>
+        <hr>
+        <button v-if="canWrite" @click="openImport"><ico name="ArchiveRestore"/>导入存档</button>
+        <button @click="exportAll()"><ico name="Package"/>导出已完成工程</button>
+        <button @click="archiveAll()"><ico name="Archive"/>打包全部记录</button>
+        <button v-if="isPlatformAdmin()" @click="clearCasNow"><ico name="Trash2"/>清空资源缓存</button>
+      </div>
+    </div>
+    <div class="v-identity" :data-workspace="workspace.name">
+      <button class="flight-profile" aria-label="工作区菜单" :title="workspace.name || '本地工作区'" @click.stop="togglePanel('account')" :aria-expanded="panel==='account'">
+        <span v-if="auth.user">[[ (auth.user.display_name||auth.user.username).slice(0,1).toUpperCase() ]]</span>
+        <svg v-else viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" fill="#cff5d7"/><circle cx="23" cy="11" r="6" fill="#fff"/><path d="M0 19 9 11 24 29 36 10V36H0Z" fill="#73cda0"/><path d="M0 33 15 17 35 33 36 37H0Z" fill="#117f57"/><path d="M10 23 15 17 21 22 17 21 15 23 13 21Z" fill="white"/></svg>
+      </button>
+      <div class="v-pop" v-if="panel==='account'">
+        <strong>[[ auth.user ? (auth.user.display_name||auth.user.username) : '本地工作区' ]] · [[ auth.user ? roleText(workspace.role) : '单机模式' ]]</strong>
+        <button v-for="space in workspace.spaces" :key="space.id" @click="switchWorkspace(space)"><ico name="Users"/>[[ space.name ]]<ico v-if="space.id===workspace.id" name="Check"/></button>
+        <button v-if="auth.user" @click="newWorkspace"><ico name="Plus"/>新建工作区</button>
+        <button v-if="auth.user && isAdmin()" @click="openInviteModal"><ico name="UserPlus"/>邀请成员</button>
+        <button v-if="isAdmin()" @click="navigate('admin')"><ico name="Settings2"/>工作区设置</button>
+        <button v-if="!auth.required" @click="auth.required=true"><ico name="Users"/>启用团队登录</button>
+        <button @click="showBench('settings')"><ico name="Settings"/>工作台偏好</button>
+        <button v-if="auth.user" @click="doLogout"><ico name="LogOut"/>退出登录</button>
+      </div>
+    </div>
+    <button aria-label="新建克隆" class="v-new" title="新建克隆" v-if="view!=='home'&&view!=='library'&&view!=='create'&&view!=='tasks'&&canWrite" @click="cloneNew"><ico name="Plus" :size="16"/><span>新建克隆</span></button>
+  </div>
+</header>

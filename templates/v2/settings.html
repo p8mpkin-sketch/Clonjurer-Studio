@@ -1,0 +1,203 @@
+<div v-if="view==='admin' && (adminTab==='settings' ? isPlatformAdmin() : isAdmin())" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="v-canvas">
+    <div class="pg-head"><div><h1 class="pg-title">[[ adminTab==='settings'?'平台设置':'工作区设置' ]]</h1>
+    <p class="pg-meta">[[ adminTab==='settings'?'管理模型、资源缓存与引擎运行参数。':workspace.name+' · 查看用量并管理工作区。' ]]</p></div></div>
+
+    <!-- 工作区: 名称 / 套餐与用量 / 离开 -->
+    <div v-if="adminTab==='workspace'" class="v-org">
+      <section class="mt-panel p-5">
+        <!-- 模型用量: 近 30 天概要, 明细在「模型消耗」 -->
+      <div class="dash-sec-head">
+        <h2 class="text-base font-semibold text-slate-100">模型用量<span class="tok-sub">近 30 天 · [[ fmtTokens(tokenUsage.tokens_in + tokenUsage.tokens_out) ]] token</span></h2>
+        <button type="button" class="dash-link" @click="goModule('llmcost')">查看模型消耗</button>
+      </div>
+      <div class="tok-seg" role="tablist" aria-label="用量分组">
+        <button v-for="g in [['day','按天'],['project','按项目'],['model','按模型']]" :key="g[0]" type="button" role="tab"
+          :aria-selected="tokenUsage.group === g[0]" @click="loadTokenUsage(g[0])">[[ g[1] ]]</button>
+      </div>
+      <ol v-if="tokenUsage.rows.length" class="tok-list">
+        <li v-for="r in tokenUsage.rows.slice(0, 8)" :key="r.key">
+          <div class="tok-row"><span class="tok-label">[[ r.label || '未知' ]]</span><span class="tok-num tnums">[[ fmtTokens(r.tokens_in + r.tokens_out) ]]</span></div>
+          <div class="tok-bar"><i :style="{ width: tokenBar(r) }"></i></div>
+          <div class="tok-meta tnums">[[ r.tasks ]] 个任务 · 输入 [[ fmtTokens(r.tokens_in) ]] · 输出 [[ fmtTokens(r.tokens_out) ]]<template v-if="r.ai_repair"> · 修复 [[ fmtTokens(r.ai_repair) ]]</template></div>
+        </li>
+      </ol>
+      </section>
+      <section class="mt-panel">
+        <div class="mt-head"><div><h3>工作区名称</h3><p>成员在工作区菜单和邀请页看到的名字</p></div></div>
+        <form class="flex items-center gap-2 px-5 pb-5" @submit.prevent="saveWorkspaceName()">
+          <input v-model="wsForm.name" maxlength="40" class="mt-input" aria-label="工作区名称">
+          <button type="submit" class="mt-btn primary" :disabled="!wsForm.name || wsForm.name === workspace.name">保存</button>
+        </form>
+      </section>
+      <section class="mt-panel">
+        <div class="mt-head"><div><h3>套餐与用量</h3><p>[[ usage.plan_label || '—' ]] · 每月 1 日重置</p></div></div>
+        <div class="mt-usage">
+          <div v-for="m in usageMeters" :key="m.key" class="mt-meter">
+            <div class="flex items-baseline justify-between"><span>[[ m.label ]]</span><b>[[ m.used ]]<small> / [[ m.limit == null ? '不限' : m.limit ]]</small></b></div>
+            <div class="mt-bar"><span :style="{ width: m.pct + '%' }" :class="m.pct >= 90 ? 'hot' : ''"></span></div>
+          </div>
+        </div>
+      </section>
+      <section class="mt-panel">
+        <div class="mt-head"><div><h3>离开工作区</h3><p>离开后看不到这里的项目；需要时可以让管理员重新邀请你</p></div>
+          <button type="button" class="mt-btn danger" @click="leaveWorkspace()">离开</button></div>
+      </section>
+    </div>
+
+    <!-- 系统设置 -->
+    <div v-if="adminTab==='settings'" class="cfg-wrap flex gap-4 items-start">
+      <!-- 左侧分类锚点 -->
+      <div class="cfg-nav w-[180px] shrink-0 sticky top-0 space-y-1">
+        <div class="cfg-nav-label text-[9.5px] text-slate-600 px-2 pb-1 tracking-[0.18em] font-semibold">设置分类</div>
+        <button v-for="c in [['cfg-api','模型配置','key-round'],['cfg-image','图片生成','image'],['cfg-proxy','资源缓存','database'],['cfg-auth','鉴权与会话','shield-check'],['cfg-limits','并发与限制','gauge'],['cfg-plans','工作区配额','folders']]" :key="c[0]"
+          @click="cfgActive=c[0]; if (cfgActive==='cfg-plans') loadPlans()"  :aria-pressed="cfgActive===c[0]"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] transition-all text-left"
+          :class="cfgActive===c[0] ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'text-slate-500 border-transparent hover:text-slate-200 hover:bg-white/[0.03]'">
+          <i :data-lucide="c[2]" class="w-3.5 h-3.5 shrink-0"></i>[[ c[1] ]]
+        </button>
+      </div>
+      <div class="v-config-panel flex-1 min-w-0">
+      {% include 'v2/capacity.html' %}
+      <form v-if="cfgActive==='cfg-image'" class="mt-panel art-settings" @submit.prevent="saveImageProvider">
+        <h2>图片生成</h2>
+        <p>图片与网页可以使用不同的模型。密钥加密保存在服务器，不写入任务或下载文件。</p>
+        <label>生图服务<select v-model="imageForm.mode" class="mt-input" @change="imageForm.api_key=''">
+          <option value="environment">服务器环境变量</option>
+          <option value="custom">独立接口</option>
+          <option value="shared">使用网页模型的网关和密钥</option>
+          <option value="off">关闭生图</option>
+        </select></label>
+        <p v-if="imageForm.mode==='environment'">读取 CLONER_IMAGE_API_KEY，使用 OpenAI 官方地址时也可配置 OPENAI_API_KEY。</p>
+        <p v-else-if="imageForm.mode==='off'">保存后停止接受新的图片任务。</p>
+        <template v-else>
+          <label>接口类型<select class="mt-input" v-model="imageForm.protocol">
+            <option value="images">Images API · 直接生图</option>
+            <option value="responses">Responses API · 调用图片工具</option>
+          </select></label>
+          <template v-if="imageForm.mode==='custom'">
+            <label>接口根地址<input class="mt-input" v-model.trim="imageForm.base_url" required type="url" placeholder="https://api.openai.com/v1"></label>
+            <label>生图密钥<input class="mt-input" type="password" autocomplete="new-password" v-model.trim="imageForm.api_key"
+              placeholder="首次配置或变更地址时填写，留空保留当前密钥"></label>
+          </template>
+          <p v-else>请先向服务商确认该网关支持所选的生图接口。支持读图的模型不一定支持生成图片。</p>
+          <label>模型名称<input class="mt-input" v-model.trim="imageForm.model" required :placeholder="imageForm.protocol==='images'?'gpt-image-2':'支持 image_generation 工具的模型'"></label>
+          <p>[[ imageForm.protocol==='images'?'请求 /images/generations，要求返回 Base64 图片。':'请求 /responses，仅接受 image_generation_call 的图片结果。' ]]</p>
+        </template>
+        <p v-if="imageConfigError" role="alert" class="error">[[ imageConfigError ]]</p>
+        <div><button type="submit" class="mt-btn primary" :disabled="savingImage">保存生图配置</button>
+        <button type="button" class="mt-btn" @click="navigate('generate')">返回创作</button></div>
+      </form>
+      <div v-show="cfgActive==='cfg-api'"  id="cfg-api" class="rounded-2xl border border-white/[0.07] bg-slate-900/70 backdrop-blur-xl p-5 scroll-mt-2">
+        <div class="flex items-center gap-2 mb-1"><i data-lucide="sparkles" class="w-4 h-4 text-fuchsia-400"></i><div class="text-xs font-semibold text-slate-300">API 密钥管理 · AI 供应商配置</div>
+          <span v-if="settings.configured" class="ml-auto px-2 py-0.5 rounded-md text-[9.5px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/40">已配置 [[ settings.masked ]]</span>
+          <span v-else class="ml-auto px-2 py-0.5 rounded-md text-[9.5px] font-semibold bg-amber-400/10 text-amber-300 border border-amber-400/40">未配置</span>
+        </div>
+        <p class="text-[10px] text-slate-500 mb-3">用于 AI 视觉修复与 Mock 润色 · API Key 以 Fernet 加密存储于数据库</p>
+        <div class="space-y-3">
+          <div>
+            <label class="text-[11px] text-slate-400 mb-1.5 block">Provider 预设</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button v-for="p in settings.providers" :key="p.id" @click="pickProvider(p)"
+                :class="settings.base_url === p.base_url && p.base_url ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'bg-slate-950/70 text-slate-400 border-white/[0.08] hover:text-slate-200'"
+                class="px-2.5 py-1 rounded-lg border text-[10.5px] transition-all">[[ p.name ]]</button>
+            </div>
+            <div v-if="settings.providerNote" class="text-[9.5px] text-slate-500 mt-1">[[ settings.providerNote ]]</div>
+          </div>
+          <div><label class="text-[11px] text-slate-400 mb-1 block">Base URL（OpenAI 兼容）</label>
+            <input v-model="settings.base_url" placeholder="https://api.deepseek.com/v1" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60"></div>
+          <div><label class="text-[11px] text-slate-400 mb-1 flex items-center justify-between">API Key <span class="text-slate-600">（留空保持不变）</span>
+            <button v-if="settings.configured" type="button" @click="toggleRevealKey"
+              class="flex items-center gap-1 text-[9.5px] px-1.5 py-0.5 rounded-md border border-white/[0.08] text-slate-500 hover:text-slate-100 transition-all">
+              <i :data-lucide="settings.revealed ? 'eye-off' : 'eye'" class="w-3 h-3"></i>[[ settings.revealed ? settings.revealedKey : settings.masked ]]
+            </button></label>
+            <input v-model="settings.api_key" type="password" :placeholder="settings.configured ? '••••••••（留空保持已配置 Key）' : 'sk-…'" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60"></div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] text-slate-400">模型（视觉闭环需多模态）</label>
+              <button @click="fetchAiModels" :disabled="settings.fetchingModels"
+                class="text-[10px] px-2 py-0.5 rounded-md border border-white/[0.1] text-slate-400 hover:text-slate-100 hover:border-white/[0.18] transition-all disabled:opacity-50">[[ settings.fetchingModels ? '拉取中…' : '⟳ 拉取模型列表' ]]</button>
+            </div>
+            <input v-model="settings.model" list="aiModelOptions" placeholder="deepseek-v4.1" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-slate-200 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60">
+            <datalist id="aiModelOptions">
+              <option v-for="m in settings.modelOptions" :key="m" :value="m"></option>
+            </datalist>
+            <div v-if="settings.modelsMsg" class="text-[9.5px] mt-1" :class="settings.modelsOk ? 'text-slate-500' : 'text-rose-400'">[[ settings.modelsMsg ]]</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="text-[11px] text-slate-400 mb-1 block">触发阈值</label>
+              <input aria-label="修复触发分数" v-model.number="settings.trigger_score" type="number" min="50" max="99" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500/60"></div>
+            <div><label class="text-[11px] text-slate-400 mb-1 block">目标阈值</label>
+              <input aria-label="修复目标分数" v-model.number="settings.target_score" type="number" min="60" max="100" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500/60"></div>
+            <div><label class="text-[11px] text-slate-400 mb-1 block">最大轮次</label>
+              <input aria-label="最多修复轮数" v-model.number="settings.max_rounds" type="number" min="0" max="5" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500/60"></div>
+          </div>
+          <div v-if="settings.testMsg" class="rounded-lg border px-3 py-2 space-y-1.5" :class="settings.testOk ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10'">
+            <div :class="settings.testOk ? 'text-emerald-300' : 'text-rose-300'" class="text-[11px] font-semibold">[[ settings.testMsg ]]</div>
+            <div v-if="settings.testDone" class="flex flex-wrap gap-1.5 text-[9.5px]">
+              <span class="px-1.5 py-0.5 rounded border" :class="settings.latencyMs ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/30' : 'bg-rose-500/10 text-rose-300 border-rose-500/30'">① 连接 [[ settings.latencyMs ? settings.latencyMs + 'ms' : '失败' ]]</span>
+              <span class="px-1.5 py-0.5 rounded border" :class="settings.chatOk ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/30' : 'bg-rose-500/10 text-rose-300 border-rose-500/30'">② 鉴权对话 [[ settings.chatOk ? '通过' : '失败' ]]</span>
+              <span class="px-1.5 py-0.5 rounded border" :class="settings.visionOk ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/30' : 'bg-amber-400/10 text-amber-300 border-amber-400/30'">③ 多模态 [[ settings.visionOk ? '可用' : '不支持' ]]</span>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1 flex-wrap">
+            <button @click="testAI" :disabled="settings.testing" class="flex-1 py-2 rounded-lg border border-white/[0.08] text-[11px] text-slate-300 hover:text-white hover:border-white/20 transition-all">[[ settings.testing ? '测试中（最长约 1 分钟）…' : '三段式测试（连接/鉴权/多模态）' ]]</button>
+            <button class="mt-btn" @click="resetSettingsDefault" :disabled="settings.busy">重置默认</button>
+            <button class="mt-btn primary" @click="saveSettings" :disabled="settings.busy">[[ settings.busy?'保存中…':'保存设置' ]]</button>
+          </div>
+        </div>
+      </div>
+      <div v-show="cfgActive==='cfg-auth'" id="cfg-auth" class="rounded-2xl border border-white/[0.07] bg-slate-900/70 backdrop-blur-xl p-5 scroll-mt-2">
+        <div class="flex items-center gap-2 mb-1"><i data-lucide="shield" class="w-4 h-4 text-emerald-400"></i><div class="text-xs font-semibold text-slate-300">鉴权与会话配置</div>
+          <span class="ml-auto text-[9.5px] font-mono text-slate-500">会话有效期 [[ auth.sessionHours ]]h</span></div>
+        <div class="cfg-access">
+          <p>只读成员可以查看结果、预览和导出。操作员还可以创建和编辑任务。工作区管理员可以管理成员、用量和本区审计。</p>
+          <p>平台管理员单独管理全局配置、队列、缓存和工作区配额。当前工作区有 [[ workspace.member_count ]] 名成员。</p>
+          <h3>全平台审计</h3>
+          <p>保留 [[ cfgLimits.audit_retention_days ?? '—' ]] 天。导出包含所有工作区最近的 5,000 条操作记录。</p>
+          <div class="v-buttons">
+            <a class="mt-btn" href="/api/v4/admin/audit/export" download>导出审计 CSV</a>
+            <button class="mt-btn" :disabled="!cfgLimits.audit_retention_days || purging" @click="purgeOldAudit">清理过期记录</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 资源缓存 -->
+      <div v-show="cfgActive==='cfg-proxy'" id="cfg-proxy" class="rounded-2xl border border-white/[0.07] bg-slate-900/70 backdrop-blur-xl p-5 space-y-3 scroll-mt-2">
+        <div class="flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-sky-400"></i><div class="text-xs font-semibold text-slate-300">资源缓存设置</div>
+          <button @click="refreshTelemetry(); clearCacheDone()" class="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/20 transition-all">
+            <i data-lucide="trash-2" class="w-3 h-3"></i>清空 CAS 缓存池</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-lg bg-slate-950/60 py-2.5"><div class="text-[9.5px] text-slate-500">CAS 资产</div><div class="text-sm font-bold text-slate-200 tnums">[[ fmtNum(telemetry.cas.assets) ]]</div></div>
+          <div class="rounded-lg bg-slate-950/60 py-2.5"><div class="text-[9.5px] text-slate-500">命中率</div><div class="text-sm font-bold text-emerald-300 tnums">[[ telemetry.cas.hit_rate ]]%</div></div>
+          <div class="rounded-lg bg-slate-950/60 py-2.5"><div class="text-[9.5px] text-slate-500">命中 / 未中</div><div class="text-sm font-bold text-slate-200 tnums">[[ fmtNum(telemetry.cas.hits) ]] / [[ fmtNum(telemetry.cas.misses) ]]</div></div>
+        </div>
+        <div class="text-[9.5px] text-slate-600 leading-relaxed">工作台默认关闭回源。开启后，缺失的资源将从原站加载并缓存。</div>
+        <div class="cfg-access">
+          <header class="matrix-head"><h3>磁盘空间</h3><button class="mt-btn" @click="loadStorage">刷新</button></header>
+          <template v-if="storage">
+            <p>工程 [[ fmtBytes(storage.workspaces.bytes) ]] · 导出包 [[ fmtBytes(storage.exports.bytes) ]] · 缓存 [[ fmtBytes(storage.cache.bytes) ]]</p>
+            <p v-if="storage.disk">可用 [[ fmtBytes(storage.disk.free) ]] / [[ fmtBytes(storage.disk.total) ]] · 低于 [[ storage.disk.min_free_mb ]] MB 时暂停接单</p>
+            <div><button class="mt-btn" @click="pruneExports" :disabled="pruning || !storage.exports.bytes">清理可重新生成的导出包</button></div>
+          </template>
+          <p v-else>暂未取得磁盘用量。</p>
+        </div>
+      </div>
+
+      <!-- 并发与限制(只读快照) -->
+      <div v-show="cfgActive==='cfg-limits'" id="cfg-limits" class="rounded-2xl border border-white/[0.07] bg-slate-900/70 backdrop-blur-xl p-5 space-y-3 scroll-mt-2">
+        <div class="flex items-center gap-2"><i data-lucide="gauge" class="w-4 h-4 text-amber-400"></i><div class="text-xs font-semibold text-slate-300">并发与限制</div>
+          <span class="ml-auto text-[9.5px] text-slate-600">只读快照 · 修改需编辑 config.py 并重启平台</span></div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div v-for="(v, k) in cfgLimits" :key="k" class="rounded-lg bg-slate-950/60 py-2.5 px-2 text-center">
+            <div class="text-[9px] text-slate-500 truncate" :title="k">[[ cfgLimitName(k) ]]</div>
+            <div class="text-sm font-bold text-slate-200 tnums">[[ v ]]</div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,71 @@
+<style>
+body{--clay:#9f4327;--ink:#44281c;color:var(--ink);background:#f6f0e4;display:grid;place-items:center;padding:clamp(16px,5vw,76px)}main{width:min(100%,1060px);display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:clamp(30px,6vw,88px);min-width:0}
+header{display:grid;align-content:center;justify-items:center;gap:18px;text-align:center}header svg{width:min(350px,100%)}h1{font-size:clamp(32px,4vw,50px)}header p{color:#76503b;max-width:20em}
+article{padding:clamp(20px,3.5vw,46px);border-radius:30px;background:#fffcf5;box-shadow:0 24px 74px #70503217}h2{font-size:clamp(24px,3vw,34px);margin-bottom:24px}h3{font-size:16px;margin:24px 0 12px}
+ol{margin:0 0 28px;display:flex;list-style:none;padding:0;gap:10px}
+li{flex:1;color:#765241;font-size:14px;padding:9px 0;border-bottom:3px solid #e5d9c5}li.current{border-color:var(--clay);color:var(--clay);font-weight:700}
+.choices,.actions{display:flex;gap:12px;flex-wrap:wrap}
+.choices button{display:grid;text-align:left;gap:5px;text-wrap:pretty;border-radius:14px;border:1px solid #dac9b6;position:relative;flex:1 1 42%;padding:16px;align-content:start}
+.choices button[aria-pressed=true]{border-color:var(--clay);background:#fbebdf;box-shadow:inset 0 0 0 1px var(--clay)}
+.choices button[aria-pressed=true]:after{content:'✓';color:white;font-weight:700;background:var(--clay);border-radius:50%;width:21px;height:21px;font-size:14px;text-align:center;position:absolute;top:9px;right:9px}
+.choices button svg{width:67px;height:48px}.choices small{color:#755341}.choices button b{padding-right:10px}#slots button{padding:14px 24px 14px 12px;font-size:15px}
+.actions{margin-top:24px}.actions button{border-radius:12px;background:var(--clay);color:white;padding:14px;flex:2;font-weight:600}.actions .back{flex:1;background:#f4e9db;color:#71351f}.actions button:disabled{background:#e8dfd3;color:#68564b}
+.ticket{position:relative;margin-top:24px;background:#f8eddd;border-radius:14px;overflow:hidden}
+.ticket>div{padding:22px;display:grid;gap:6px}.ticket>div+div{border-top:2px dashed #d6bda4}.ticket b{font-size:21px}.ticket small{color:#6d503d}
+.ticket:before,.ticket:after{content:'';background:#fffcf5;width:22px;aspect-ratio:1;position:absolute;border-radius:50%;top:50%;left:-11px;transform:translateY(-50%)}.ticket:after{left:auto;right:-11px}
+#receipt{position:relative}#receipt h2{color:var(--clay)}#receipt h2:before{content:'✓';display:inline-grid;place-items:center;background:var(--clay);color:white;border-radius:50%;width:35px;height:35px;font:21px system-ui;margin-right:10px}
+#number{display:block;margin-top:15px;font:15px ui-monospace,monospace;letter-spacing:.12em;color:#744531}#note{color:#754d38;margin-top:16px;font-size:14px}
+@media(max-width:740px){main{display:block;max-width:490px}header{text-align:left;justify-items:start;grid-template-columns:1fr 31%;gap:6px 12px;margin-bottom:20px}header svg{grid-column:2;grid-row:1/3;align-self:center}h1{font-size:clamp(22px,6vw,31px)}header p{font-size:14px}article{padding:20px;border-radius:20px}ol{margin:0 0 20px}li{font-size:13px}h2{margin-bottom:16px}h3{margin:16px 0 8px}.choices{gap:8px}.choices button{padding:11px}.actions button{padding:13px 8px}.choices small{font-size:13px;text-wrap:balance}#slots button{font-size:14px;padding:13px 22px 13px 8px}#slots button[aria-pressed=true]:after{width:16px;height:16px;font-size:11px;top:14px;right:5px}}
+</style>
+<main><header>
+<svg viewBox="0 0 350 304" role="img" aria-label="手工陶瓶和浅碗">
+<defs><pattern id="grain" width="13" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="4" r="1" fill="#52281b" opacity=".32"/><circle cx="9" cy="12" r=".8" fill="#fff3de" opacity=".55"/></pattern></defs>
+<circle cx="171" cy="132" r="124" fill="#ebddc6"/>
+<ellipse cx="163" cy="268" rx="154" ry="19" fill="#e1c9ac"/>
+<path id="jar" d="M95 50Q82 49 84 40H183Q186 48 173 50C156 107 231 102 231 176Q232 215 188 259Q132 268 80 259C26 205 21 147 81 108Q106 91 95 50Z" fill="#ae4d2b"/>
+<path d="M95 50Q106 91 81 108C21 147 26 205 80 259L101 261C70 205 56 156 99 114Q123 90 113 50Z" fill="#ca7146"/>
+<use href="#jar" fill="url(#grain)" style="mix-blend-mode:multiply"/><ellipse cx="133.5" cy="40" rx="50" ry="7" fill="#d6835e"/><ellipse cx="133" cy="40" rx="41" ry="4" fill="#642811"/>
+<path d="M47 151Q125 173 225 152M44 161Q120 184 227 162M45 179Q142 202 229 176" fill="none" stroke="#f0bb88" stroke-width="3"/>
+<path d="M153 210Q171 259 220 266V277Q246 282 271 277V266Q312 256 331 210Z" fill="#804129"/>
+<path d="M153 210Q166 245 197 251Q246 262 296 248Q318 239 331 210Z" fill="#ecd7ab"/>
+<ellipse cx="242" cy="210" rx="89" ry="17" fill="#fff0cb"/><ellipse cx="242" cy="210" rx="79" ry="12" fill="#ce9868"/><path d="M173 232Q246 251 314 232" stroke="#99512b" fill="none" stroke-width="3"/>
+</svg>
+<h1 data-copy="title"></h1><p data-copy="subtitle"></p></header>
+<article><ol><li>选择</li><li>核对</li><li>凭证</li></ol>
+<section id="choose"><h2>预约陶艺课</h2><h3>选择课程</h3><div class="choices" id="courses"></div><h3>选择时段</h3><div class="choices" id="slots"></div>
+<div class="actions"><button data-studio="next" id="next" disabled>下一步　→</button></div></section>
+<section id="review" hidden><h2>核对预约信息</h2><div class="ticket"></div>
+<div class="actions"><button class="back" id="back">返回修改</button><button data-studio="confirm" id="confirm">确认预约</button></div></section>
+<section hidden id="receipt" data-studio="receipt"><h2>预约成功</h2><div class="ticket"></div><span id="number"></span><p id="note">模拟凭证，未向门店发送预约。</p><div class="actions"><button id="reset" data-studio="reset">重新选择</button></div></section></article></main>
+<script>
+bind();
+let state=storage.read()||{};
+if(!D.items[state.course]||!D.slots[state.slot]||![0,1,2].includes(state.step))state={step:0};
+const icons=['<path d="M19 6H50L46 16C46 23 60 22 60 34S53 49 49 52H19C0 36 12 25 22 19L23 14Z" fill="#b35831"/><path d="M11 32Q33 39 59 32M12 37Q33 44 59 37" fill="none" stroke="#f4ca98" stroke-width="2"/><ellipse cx="34" cy="6" rx="16" ry="3" fill="#72321c"/>','<path d="M4 19Q6 40 23 44V49H46V44Q63 39 66 19Z" fill="#c77845"/><ellipse cx="35" cy="19" rx="31" ry="7" fill="#854025"/><path d="M10 31Q35 42 60 31" fill="none" stroke="#fff1d5" stroke-width="2"/>'];
+D.items.forEach((item,i)=>{
+ const b=button(null,()=>{state.course=i;render()},'','course');
+ b.innerHTML='<svg viewBox="0 0 70 56" aria-hidden="true">'+icons[i%2]+'</svg>';b.append(node('b',item.name),node('small',item.note));$('#courses').append(b);
+});
+D.slots.forEach((s,i)=>$('#slots').append(button(s,()=>{state.slot=i;render()},'','slot')));
+function render(){
+ const step=state.step;
+ $$('li').forEach((el,i)=>{el.classList.toggle('current',i<=step);el.setAttribute('aria-current',i===step?'step':'false')});
+ $$('section').forEach((el,i)=>{el.hidden=step!==i;el.classList.toggle('enter',step===i)});
+ for (let key of ['course','slot'])$$('[data-studio='+key+']').forEach((el,i)=>el.setAttribute('aria-pressed',String(state[key]===i)));
+ $('#next').disabled=state.course==null||state.slot==null;
+ if(step>0){
+  for(const dest of $$('.ticket')){
+   dest.replaceChildren();for(let [label,value] of [['课程',D.items[state.course].name],['时段',D.slots[state.slot]]]){
+    const part=node('div');part.append(node('small',label),node('b',value));dest.append(part)
+   }
+  }
+ }
+ $('#number').textContent='No. '+(state.number||'');
+ storage.save(state)
+}
+for(const [id,step] of Object.entries({next:1,back:0,confirm:2,reset:0}))$('#'+id).onclick=()=>{
+ if(id==='reset')state={}; if(id==='confirm')state.number=String(Date.now()).slice(-8);
+ state.step=step;render();const title=$('section:not([hidden]) h2');title.tabIndex=-1;title.focus({preventScroll:true})
+};
+render()
+</script>

@@ -1,0 +1,27 @@
+<section v-if="s4FileTask" class="art-view s4-work" :key="selectedTask.id" aria-label="Studio 作品">
+ <header class="art-bar">
+   <button class="mt-btn" @click="navigate(taskReturn)" aria-label="返回"><ico name="ArrowLeft" :size="17"/></button>
+   <div><small>[[ selectedTask.studio?.label ]] · #[[ selectedTask.id ]]</small><h1>[[ taskTitle(selectedTask) ]]</h1></div>
+   <button v-if="selectedTask.status==='completed'" class="mt-btn primary" @click="downloadZip(selectedTask)"><ico name="Download" :size="16"/>下载全部</button>
+ </header>
+ {% include 'v2/studio-group.html' %}
+ <div class="art-layout">
+   <div class="s4-result" v-if="s4Report && selectedTask.status==='completed'">
+     <div class="s4-screen">
+       <video v-if="s4Report.target==='video'" :src="s4Preview" :poster="'/api/tasks/'+selectedTask.id+'/screenshots/cloned'" controls playsinline preload="metadata"></video>
+       <div v-else-if="s4Report.target==='audio'" class="s4-sound">
+         <img :src="thumbUrl(selectedTask)" alt="音频波形"><audio controls :src="s4Preview" preload="metadata"></audio>
+       </div>
+       <iframe v-else :title="taskTitle(selectedTask)" :src="s4Preview" sandbox="allow-scripts"></iframe>
+     </div>
+     <div class="s4-files">
+       <small>[[ s4Report.checks.method || '' ]] [[ s4Report.checks.check ]]</small>
+       <a v-for="(f,i) in s4Report.files" :key="f.name" :href="s4FileLink(i)" :download="f.name" class="mt-btn"><ico name="Download" :size="15"/>[[ f.label ]]</a>
+     </div>
+   </div>
+   <div v-else class="cr-easel"><ico :name="creating?'Sparkles':'TriangleAlert'" :size="38"/><h2>[[ creationData.state ]]</h2>
+     <p>[[ creating?'可以离开此页，完成后在任务库查看。':selectedTask.error_msg ]]</p>
+   </div>
+   {% include 'v2/creation-record.html' %}
+ </div>
+</section>

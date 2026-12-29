@@ -1,0 +1,90 @@
+<sheet v-if="taskId" :title="detail?title(detail):'任务详情'" @close="closeTask" large>
+  <p v-if="!detail">[[ detailError||'正在读取任务…' ]]</p>
+  <div class="stack result" v-else>
+    <p v-if="detailError" role="alert" class="error">[[ detailError ]]</p>
+    <div class="summary">
+      <span :class="['badge',tone(detail)]">[[ stateLabel(detail) ]]</span>
+      <span>#[[ detail.id ]]</span>
+      <span class="target" :title="detail.target_url">[[ isGeneration(detail)?'界面生成':detail.target_url ]]</span>
+      <span v-if="detail.stats.elapsed_s">[[ detail.stats.elapsed_s ]] 秒</span>
+      <span>[[ detail.stats.total_bytes_h ]]</span>
+    </div>
+    <template v-if="detail.status==='completed'">
+      <div class="verdict">
+        <div v-if="detail.similarity_score!=null">
+          <strong>[[ detail.similarity_score ]]<small>%</small></strong>
+          <span>[[ detail.active?'当前评分':scoreName(detail) ]]</span>
+        </div>
+        <div><h3>[[ conclusion ]]</h3><p>[[ advice ]]</p></div>
+      </div>
+      <p class="error" v-if="detail.stats.history_error">此版本归档失败，仍可下载 ZIP。请检查历史目录权限和磁盘空间。</p>
+      <p class="hint" v-if="detail.has_local_project">下载并解压 ZIP，运行工程内的 <code>run.sh</code> 或 <code>run.bat</code>，在本机打开交互版。在线预览显示快照。</p>
+      <p class="hint" v-else-if="detail.has_offline_demo">ZIP 含断网交互演示。在本机项目目录运行 <code>python tools/play_demo.py 下载的文件.zip</code>。在线预览显示常规工程。</p>
+      <p class="hint" v-else-if="detail.clone_options?.offline_demo">此页未能生成断网演示。可下载常规工程，具体原因见任务日志。</p>
+      <div class="line result-actions">
+        <button v-if="!isGeneration(detail)" class="soft" @click="openVersions(null,detail.target_url)"><ico name="History"/>网站历史</button>
+        <a v-if="canPreview" class="primary" :href="preview(detail)" target="_blank" rel="noopener">打开预览 <ico name="ExternalLink"/></a>
+        <a v-if="detail.has_generate_report" class="soft" :href="'/api/v4/generate/'+detail.id+'/report'" :download="'report-'+detail.id+'.json'">下载生成报告</a>
+        <a v-if="detail.zip_path" class="soft" :href="'/api/download/'+detail.id"><ico name="Download"/>下载 ZIP</a>
+        <a v-for="(a,i) in artifacts" class="soft" :href="'/api/tasks/'+detail.id+'/artifact/'+i"><ico name="Package"/>[[ a.label||a.name||'安装包' ]]</a>
+        <button v-if="canWrite&&!isGeneration(detail)" class="soft" @click="scheduleFromResult"><ico name="CalendarClock"/>定时克隆</button>
+        <button v-if="canWrite&&!isGeneration(detail)" class="soft" :disabled="submitting" @click="reuse(detail)"><ico name="RotateCw"/>再次克隆</button>
+        <button v-if="canWrite&&!detail.active&&!isGeneration(detail)&&detail.has_original_preview&&detail.has_cloned_preview" class="soft" @click="repair"><ico name="WandSparkles"/>视觉修复</button>
+      </div>
+      <p v-if="repairError" class="error" role="alert">[[ repairError ]] <a v-if="platformAdmin" href="#settings" @click.prevent="navigate('settings')">模型设置 ↗</a></p>
+      <template v-if="detail.has_cloned_preview||detail.has_original_preview">
+        <div class="tabs">
+          <button v-for="(name,key) in shotTabs" :class="{chosen:view===key}" @click="view=key">[[ name ]]</button>
+        </div>
+        <div class="viewer">
+          <div v-if="view==='compare'" class="compare" :style="{'--split':split+'%'}">
+            <img :src="shot(detail,'cloned')" :alt="isGeneration(detail)?'生成结果':'克隆截图'">
+            <img class="before" :src="shot(detail,'original')" alt="原图">
+            <span class="divider"><ico name="ChevronsUpDown" :size="18"/></span>
+            <input aria-label="调整左右对比范围" type="range" v-model="split" min="0" max="100">
+            <span class="originalTag">原图</span><span class="cloneTag">[[ isGeneration(detail)?'生成结果':'克隆' ]]</span>
+          </div>
+          <img v-else :src="shot(detail,view)" :alt="shotTabs[view]">
+        </div>
+      </template>
+      <details v-if="isGeneration(detail) && detail.stats.generate">
+        <summary>生成明细与评分</summary>
+        <p v-if="detail.stats.generate.unread_lines != null">已识别 [[ detail.stats.generate.recognized_lines ]] 段文字。<template v-if="detail.stats.generate.unread_lines">另有 [[ detail.stats.generate.unread_lines ]] 处仅保留布局。</template><template v-if="detail.stats.generate.picture_regions">提取了 [[ detail.stats.generate.picture_regions ]] 张图片，图片内的文字无法单独编辑。</template></p>
+        <p v-if="detail.stats.generate.target_score">目标 [[ detail.stats.generate.target_score ]] 分，共生成 [[ detail.stats.generate.rounds?.length || 0 ]] 轮。<template v-if="detail.stats.generate.best_round">保留了第 [[ detail.stats.generate.best_round ]] 轮。</template></p>
+        <p v-for="w in warnings">[[ w ]]</p>
+      </details>
+      <details v-else-if="!isGeneration(detail)"><summary>还原度明细与资源</summary>
+        <div class="facts">
+          <div v-for="(value,label) in metrics"><strong>[[ value ]]</strong>[[ label ]]</div>
+        </div>
+        <p v-if="detail.stats.dominant_track">评分来源为[[ tracks[detail.stats.dominant_track] ]]。[[ detail.stats.interaction_penalty?'交互检查扣除 '+detail.stats.interaction_penalty+' 分。':'' ]]</p>
+        <p v-for="w in warnings">[[ w ]]</p>
+        <p v-for="e in detail.stats.interaction_check?.failed">[[ e.text||e.selector ]] · [[ e.reason ]]</p>
+      </details>
+    </template>
+    <div class="empty" v-else-if="detail.status==='failed'">
+      <ico name="TriangleAlert" :size="32"/><h3>[[ detail.stats.failure==='unreachable'?'无法打开原站':'任务未完成' ]]</h3>
+      <p>[[ failureTip ]]</p>
+      <div class="line" v-if="canWrite">
+        <button v-if="!isGeneration(detail)" class="soft" @click="reuse(detail)">编辑网址</button>
+        <button v-if="!detail.active" class="primary" @click="retry"><ico name="RotateCw"/>重试</button>
+      </div>
+      <details><summary>错误详情</summary><pre>[[ detail.error_msg ]]</pre></details>
+    </div>
+    <div v-else class="empty">
+      <ico name="Loader2" :size="32"/><h3>[[ stage(detail) ]]</h3>
+      <progress :value="detail.progress" max="100"></progress>
+      <p>[[ detail.live?.eta_s?'预计还需 '+detail.live.eta_s+' 秒 · ':'' ]]关闭窗口后任务会继续运行。</p>
+    </div>
+    <details v-if="timings.length" :open="detail.status==='running'"><summary>阶段耗时</summary>
+      <div class="timing" v-for="t in timings"><span>[[ t.stage ]]</span><meter :value="t.secs" :max="maxTime"></meter>[[ t.secs ]] s</div>
+    </details>
+    <div class="bottom">
+      <a class="quiet" :href="'#task/'+detail.id" @click.prevent="navigate('task',detail.id)">打开工程检查器 <ico name="ExternalLink" :size="15"/></a>
+      <div v-if="canWrite&&!busy(detail)" class="line">
+        <button class="quiet" @click="editTask"><ico name="Pencil" :size="15"/>编辑</button>
+        <button class="quiet danger" @click="removeTask"><ico name="Trash2" :size="15"/>删除</button>
+      </div>
+    </div>
+  </div>
+</sheet>

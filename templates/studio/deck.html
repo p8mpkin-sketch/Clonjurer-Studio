@@ -1,0 +1,66 @@
+<section class="deck">
+  <div class="deck-header">
+    <div class="deck-tabs">
+      <button v-if="total||!canWrite" :aria-pressed="!showExamples" @click="showExamples=false">最近任务</button>
+      <button v-if="canWrite" :aria-pressed="!total||showExamples" @click="showExamples=true">克隆示例</button>
+    </div>
+    <button class="deck-alert" v-if="!showExamples && counts.failed" @click="go('library',{status:'failed'})"><ico name="TriangleAlert" :size="15"/>[[ counts.failed ]] 个失败</button>
+    <button class="quiet" v-if="!showExamples&&(total||!canWrite)" @click="go('library')">全部任务 <ico name="ArrowRight" :size="16"/></button>
+    <button v-else class="quiet" @click="modal='help'"><ico name="Book" :size="16"/>使用指南</button>
+  </div>
+  <div v-if="canWrite&&(!total||showExamples)" class="showcase">
+    <article v-for="item in examples" :key="item.id">
+      <button class="cover sample" :aria-label="'预览示例 '+item.name" @click="sample=item;sampleMobile=false">
+        <iframe :src="exampleURL(item)" tabindex="-1" aria-hidden="true" inert :title="item.name"></iframe>
+        <span><ico name="Maximize2" :size="16"/>预览示例</span>
+      </button>
+      <div class="sample-caption">
+        <button @click="sample=item;sampleMobile=false"><b>[[ item.name ]]</b><small>[[ item.kind ]]</small></button>
+        <button class="copy-sample" :disabled="submitting||!ready" @click="submit(item)" :title="'克隆 '+item.name"><ico name="Copy" :size="15"/>克隆</button>
+      </div>
+    </article>
+  </div>
+  <div v-else-if="spotlight" class="tasks replay">
+    <div class="replay-screen" :key="spotlight.id">
+      <button v-if="spotlight.thumb" class="replay-image" @click="openTask(spotlight.id)" aria-label="查看完整结果">
+        <img :src="shot(spotlight,'cloned','thumb')" alt="任务结果">
+        <span v-if="spotlight.similarity_score!=null">[[ scoreName(spotlight) ]] <b>[[ spotlight.similarity_score ]]%</b></span>
+      </button>
+      <div v-else class="waiting">
+        <ico :name="busy(spotlight)?'Loader2':spotlight.status==='failed'?'TriangleAlert':'AppWindow'" :size="34"/>
+        <h3>[[ stage(spotlight) ]]</h3>
+        <progress v-if="busy(spotlight)" max="100" :value="spotlight.progress"></progress>
+        <button class="soft" v-if="spotlight.status==='failed'" @click="openTask(spotlight.id)">查看失败详情</button>
+        <span v-else>[[ busy(spotlight)?'可以继续创建，任务会在后台运行。':title(spotlight) ]]</span>
+      </div>
+    </div>
+    <div class="replay-list">
+      <article class="card" v-for="t in tasks" :key="t.id" :class="{current:t.id===spotlight.id}">
+        <button class="focus-task" @click="selected=t.id" :aria-pressed="t.id===spotlight.id" :aria-label="'选中 '+title(t)">
+          <img v-if="t.thumb" :src="shot(t,'cloned','thumb')" alt=""><ico v-else :name="busy(t)?'Loader2':'AppWindow'"/>
+          <span><b>[[ title(t) ]]</b><small><span :class="tone(t)">[[ stateLabel(t) ]]</span><template v-if="!t.active || t.status!=='completed'"> · [[ busy(t)?stage(t):relative(t.updated_at) ]]</template></small></span>
+        </button>
+        <div>
+          <a v-if="t.status==='completed'&&!isGeneration(t)" class="iconbtn" :href="preview(t)" target="_blank" rel="noopener" title="打开预览" aria-label="打开预览"><ico name="ExternalLink" :size="16"/></a>
+          <a v-if="t.status==='completed' && t.target_url.startsWith('uir:generate:image:')" class="iconbtn" :href="'/api/v4/generate/'+t.id+'/image?download=1'" title="下载 PNG" aria-label="下载 PNG"><ico name="Download"/></a>
+            <a v-else-if="t.downloadable" class="iconbtn" :href="'/api/download/'+t.id" title="下载工程 ZIP" aria-label="下载工程 ZIP"><ico name="Download" :size="16"/></a>
+          <button v-if="canWrite&&!busy(t)&&!isGeneration(t)" class="iconbtn" :title="t.status==='failed'?'编辑网址':'再次克隆'" :aria-label="t.status==='failed'?'编辑网址':'再次克隆'" :disabled="submitting" @click="reuse(t)"><ico :name="t.status==='failed'?'Pencil':'RotateCw'" :size="16"/></button>
+          <button class="replay-open" @click="openTask(t.id)">[[ t.status==='completed'?'查看结果':t.status==='failed'?'查看原因':'查看进度' ]] <ico name="ChevronRight" :size="14"/></button>
+        </div>
+      </article>
+    </div>
+  </div>
+  <p v-else>这里会显示工作区最近的任务。</p>
+</section>
+<sheet v-if="sample" :title="sample.name" large @close="sample=null">
+  <div class="sample-view">
+    <div class="sample-bar">
+      <button v-for="(name,i) in ['桌面预览','手机预览']" :aria-pressed="sampleMobile===!!i" @click="sampleMobile=!!i"><ico :name="i?'Smartphone':'Monitor'" :size="16"/>[[ name ]]</button>
+      <a :href="exampleURL(sample)" target="_blank" rel="noopener" title="新窗口打开" aria-label="新窗口打开"><ico name="ExternalLink"/></a>
+      <button class="primary" @click="submit(sample, sampleMobile?'mobile':'laptop')" :disabled="submitting||!ready">克隆此版本 <ico name="ArrowUpRight" :size="17"/></button>
+    </div>
+    <div ref="sampleHost" class="sample-viewport">
+      <iframe :width="sampleMobile?390:1440" :height="sampleMobile?844:900" :style="{transform:'translate(-50%,-50%) scale('+sampleScale+')'}" :src="exampleURL(sample)" :title="'预览 '+sample.name"></iframe>
+    </div>
+  </div>
+</sheet>

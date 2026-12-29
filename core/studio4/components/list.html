@@ -1,0 +1,79 @@
+<style>
+body{--rule:#dae5e3;--ink:#163f40;--margin:clamp(34px,7vw,82px);color:var(--ink);background:#e1eae5;display:grid;align-items:start;justify-items:center;padding:clamp(15px,6vh,66px) 12px}
+main{position:relative;isolation:isolate;background:linear-gradient(90deg,transparent calc(var(--margin) - 12px),#d8817166 calc(var(--margin) - 12px) calc(var(--margin) - 11px),transparent 0),#fffef7;border-radius:4px 19px 5px 5px;padding:clamp(24px,4vw,54px) clamp(16px,5vw,57px) 0 var(--margin);box-shadow:1px 2px 4px #1a464328,3px 6px 0 -1px #f8f8ee,0 24px 55px #25433921;width:min(810px,100%);min-width:0}
+main:before{position:absolute;content:'';inset:10px auto 10px 0;width:calc(var(--margin) - 12px);background:radial-gradient(circle at 46% 50%,#c1d2ca 4px,#849e8f 5px,transparent 6px) 0 0/100% 82px no-repeat round}
+header,form,nav,li,footer{display:flex;align-items:center;gap:12px}header,footer{justify-content:space-between}
+time{font-size:15px;color:#52726c}h1{margin:12px 0 0;font-size:clamp(27px,4.6vw,46px);font-weight:780;letter-spacing:.04em}
+#progress{display:grid;place-items:center;flex:none;width:clamp(62px,10vw,91px);aspect-ratio:1;border-radius:100%;background:conic-gradient(#126c59 var(--done,0%),#d7e8df 0);padding:6px}
+#progress b{background:#fffef7;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font:650 18px ui-monospace,monospace}
+form{margin:32px 0 20px;border-bottom:2px solid var(--ink);padding-bottom:10px}input{min-width:0;flex:1;padding:8px 0;font-size:18px}input::placeholder{color:#66807b}form button{background:var(--ink);border-radius:9px;color:white;padding:9px 17px;font-weight:600}
+nav{gap:6px;flex-wrap:wrap}nav button{padding:4px 15px;border-radius:8px;font-size:15px;color:#476962}nav button[aria-pressed=true]{color:#0b5747;background:#d7ede3;font-weight:660}
+.area{background:repeating-linear-gradient(transparent 0 55px,var(--rule) 55px 56px);min-height:280px;margin-top:18px;border-top:1px solid var(--rule)}
+ul{padding:0}li{list-style:none;min-height:56px;line-height:28px;font-size:18px;overflow-wrap:anywhere;background:#fffef7;border-bottom:1px solid var(--rule);padding:6px 0}
+li span{flex:1;white-space:pre-wrap}li.done span{text-decoration:line-through;color:#5c726d}
+li button{width:42px;flex:none;color:#52736e;font-size:24px;border-radius:7px}li button:hover{background:#ebf3ef}
+li button:first-child{border:2px solid #628982;border-radius:7px;min-height:25px;height:25px;width:25px;font-size:17px;line-height:20px}
+li.done button:first-child{color:#fff;background:#267462;border-color:#267462}#empty{display:grid;justify-items:center;color:#456c63;text-align:center}
+#empty svg{width:126px;margin:40px 0 19px}#empty p{background:#fffef7;padding:4px 12px}
+footer{font-size:14px;color:#45625b;min-height:64px}#undo{font-weight:600;text-decoration:underline}
+@media(max-width:530px){body{padding:clamp(15px,6svh,60px) 10px;align-items:center}main{padding-bottom:5px;--margin:39px}time{font-size:13px}nav button{padding:4px 11px}#progress b{font-size:14px}li{gap:9px;font-size:16px}form button{padding:8px 10px}input{font-size:16px}h1{font-size:25px}form{margin-top:24px}main:before{background-size:100% 70px}li button:first-child{position:relative}li button:first-child:before{content:'';position:absolute;inset:-9px}}
+li.done span{text-decoration-thickness:2px;text-decoration-color:#477165}
+li button:first-child{width:32px;height:32px}
+@media(prefers-reduced-motion:no-preference){.checked{animation:check .26s ease-out}@keyframes check{50%{transform:scale(1.17)}}}
+</style>
+<main><header><div><time></time><h1 data-copy="title"></h1></div><div id="progress"><b aria-label="已完成与总任务数"></b></div></header>
+<form><input data-studio="input" autocomplete="off" maxlength="180" aria-label="新增任务"><button data-studio="add">＋ 添加</button></form>
+<nav aria-label="筛选任务"></nav>
+<div class="area"><ul></ul><div id="empty"><svg viewBox="0 0 148 104" fill="none" stroke="#225e51" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="70" cy="92" rx="51" ry="5" fill="#e3ebe3" stroke="none"/>
+<g transform="rotate(-10 64 58)"><path d="M33 22H94V88H33Z" fill="#b7d3bf"/><path d="M28 15H89V82H28Z" fill="#fffef7"/><path d="M37 34H77M37 46H67M37 58H75M37 70H63" stroke="#94b1a2"/><path d="M39 23V14a4 4 0 0 1 8 0V22M64 23V14a4 4 0 0 1 8 0V22"/></g>
+<g transform="rotate(34 103 55)"><path d="M95 20H111V74L103 91 95 74Z" fill="#edbc60"/><path d="M95 74H111L103 91Z" fill="#fff1ca"/><path d="M95 28H111M103 29V73M100 85H106M95 20V16Q95 12 99 12H107Q111 12 111 16V20Z"/></g>
+<path d="M14 40 6 37M23 21 19 13M97 10 99 4"/></svg><p></p></div></div>
+<footer><span role="status"></span><button hidden id="undo">撤销删除</button></footer></main>
+<script>
+bind();$('input').placeholder=D.hint;$('time').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+let rows=storage.read(),filter='all',removed=null;
+if(!Array.isArray(rows)||!rows.every(r=>typeof r?.text==='string'&&typeof r.done==='boolean'))rows=[];
+for(const [key,label] of [['all','全部'],['todo','待做'],['done','完成']])$('nav').append(button(label,()=>{filter=key;draw()},'',key));
+function save(){draw();if(!storage.save(rows))$('[role=status]').textContent='此浏览器无法保存，当前更改仅在本页有效'}
+function draw(){
+ const count=rows.filter(r=>r.done).length;
+ $('#progress b').textContent=count+'/'+rows.length;$('#progress').style.setProperty('--done',(count/Math.max(rows.length,1))*100+'%');
+ $$('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.studio===filter)));
+ const list=$('ul');list.replaceChildren();
+ rows.forEach((r,i)=>{
+  if(filter!=='all'&&(filter==='done')!==r.done)return;
+  const line=node('li',null,r.done?'done':'','item');
+  const toggle=button(r.done?'✓':'',()=>{
+   const index=$$('li').indexOf(line);
+   r.done=!r.done;save();
+   const next=$$('li button:first-child')[index];
+   if(next&&r.done&&filter==='all')next.classList.add('checked');
+   (next||$('input')).focus()
+  },'','toggle');
+  toggle.setAttribute('role','checkbox');toggle.setAttribute('aria-checked',String(r.done));toggle.setAttribute('aria-label','完成 '+r.text);
+  const del=button('×',()=>{
+   const y=line.getBoundingClientRect().top;
+   const ghost=line.cloneNode(true);
+   removed={r,i};rows.splice(i,1);
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const box=line.getBoundingClientRect();
+    ghost.removeAttribute('data-studio');ghost.querySelectorAll('[data-studio]').forEach(el=>el.removeAttribute('data-studio'));
+    ghost.inert=true;ghost.setAttribute('aria-hidden','true');
+    Object.assign(ghost.style,{position:'fixed',top:y+'px',left:box.left+'px',width:box.width+'px',pointerEvents:'none',zIndex:2});
+    document.body.append(ghost);
+    const leave=ghost.animate([{opacity:.9},{opacity:0,transform:'translateX(12px) scaleY(.5)'}],{duration:170,easing:'ease-out'});
+    leave.onfinish=leave.oncancel=()=>ghost.remove()
+   }
+   save();$('#undo').focus()
+  },'','delete');
+  del.setAttribute('aria-label','删除 '+r.text);line.append(toggle,node('span',r.text),del);list.append(line)
+ });
+ $('#empty').hidden=list.childElementCount>0;
+ $('#empty p').textContent=!rows.length?D.subtitle:filter==='done'?'还没有完成的任务':'待办都完成了';
+ $('#undo').hidden=!removed;$('[role=status]').textContent='已完成 '+count+' 件，待做 '+(rows.length-count)+' 件';
+}
+$('form').onsubmit=e=>{e.preventDefault();const input=$('input'),text=input.value.trim();if(!text){input.focus();$('[role=status]').textContent='请输入任务内容';return}rows.push({text,done:false});filter='all';input.value='';save();input.focus()};
+$('#undo').onclick=()=>{if(removed){const i=removed.i;rows.splice(i,0,removed.r);removed=null;filter='all';save();$$('li button:first-child')[i].focus()}};
+draw()
+</script>

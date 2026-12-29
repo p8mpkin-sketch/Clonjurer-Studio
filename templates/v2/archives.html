@@ -1,0 +1,39 @@
+<div v-if="archiveJob" class="arc-card" role="status" aria-live="polite">
+  <div class="arc-head">
+    <b>[[ archiveJob.state === 'running' ? '正在打包存档' : archiveJob.state === 'done' ? '存档已就绪' : archiveJob.state === 'cancelled' ? '已取消打包' : '打包失败' ]]</b>
+    <button type="button" class="mt-icon" :title="archiveJob.state === 'running' ? '取消' : '关闭'" :aria-label="archiveJob.state === 'running' ? '取消' : '关闭'" @click="archiveClose()">&times;</button>
+  </div>
+  <div class="arc-bar" :class="archiveJob.state"><span :style="{ width: (archiveJob.state === 'done' ? 100 : Math.max(2, Math.round(archiveJob.done / Math.max(1, archiveJob.total) * 100))) + '%' }"></span></div>
+  <div class="arc-foot">
+    <span v-if="archiveJob.state === 'running'" class="tnums">[[ archiveJob.done ]] / [[ archiveJob.total ]] 条 · [[ fmtBytes(archiveJob.bytes) ]]</span>
+    <span v-else-if="archiveJob.state === 'done'" class="tnums">[[ archiveJob.total ]] 条 · [[ fmtBytes(archiveJob.size) ]]</span>
+    <span v-else class="truncate">[[ archiveJob.error ]]</span>
+    <button v-if="archiveJob.state === 'done'" type="button" class="dash-link" @click="archiveSave()">再次下载</button>
+  </div>
+</div>
+<div v-if="importModal.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="!importModal.busy && (importModal.open=false)">
+  <form class="mt-modal" @submit.prevent="runImport()">
+    <h3>导入存档</h3>
+    <p>还原打包的网站记录，包括克隆产物、截图、还原度和日志，归入「[[ workspace.name || '当前工作区' ]]」。</p>
+    <label for="imp-file">存档文件</label>
+    <label for="imp-file" class="imp-drop" :class="importModal.file ? 'has' : ''" @dragover.prevent @drop.prevent="importModal.file = $event.dataTransfer.files[0] || importModal.file; importModal.result = null; importModal.error = ''">
+      <i data-lucide="file-archive" class="w-5 h-5"></i>
+      <span v-if="importModal.file" class="truncate">[[ importModal.file.name ]] <em>[[ fmtBytes(importModal.file.size) ]]</em></span>
+      <span v-else>选择或拖入 .zip</span>
+    </label>
+    <input id="imp-file" type="file" accept=".zip,application/zip" class="hidden" @change="importModal.file = $event.target.files[0] || null; importModal.result = null; importModal.error = ''">
+    <label for="imp-proj">放入</label>
+    <select id="imp-proj" v-model="importModal.project" class="mt-select">
+      <option value="">按存档里的项目</option>
+      <option v-for="p in projects" :key="p.id" :value="String(p.id)">[[ p.name ]]</option>
+    </select>
+    <div v-if="importModal.busy" class="imp-bar"><span :style="{ width: importModal.pct + '%' }"></span></div>
+    <div v-if="importModal.result" class="text-[13px] text-slate-300">已导入 [[ importModal.result.imported ]] 条<template v-if="importModal.result.skipped">，[[ importModal.result.skipped ]] 条已存在，已跳过</template></div>
+    <div v-if="importModal.error" class="text-[12px] text-rose-400">[[ importModal.error ]]</div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" class="mt-btn" :disabled="importModal.busy" @click="importModal.open=false">[[ importModal.result ? '完成' : '取消' ]]</button>
+      <button v-if="importModal.result && importModal.result.task_ids.length" type="button" class="mt-btn primary" @click="importModal.open=false; switchView('tasks')">查看记录</button>
+      <button v-else type="submit" class="mt-btn primary" :disabled="importModal.busy || !importModal.file">[[ importModal.busy ? (importModal.pct < 100 ? '上传 ' + importModal.pct + '%' : '还原中…') : '导入' ]]</button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,36 @@
+<div v-if="gen.kind==='screenshot'" class="generation-mode">
+  <div class="ui-seg" role="group" aria-label="截图处理方式" v-if="genReady">
+    <button type="button" :aria-pressed="!gen.useModel" @click="gen.useModel=false">本机解析</button>
+    <button type="button" :aria-pressed="gen.useModel" @click="gen.useModel=true">使用模型</button>
+  </div>
+  <span v-if="genReady && gen.useModel">将截图和补充要求发送给 [[ genModel || '生成模型' ]]，可能产生费用。</span>
+  <span v-else>[[ genReady ? '' : '本机解析 · ' ]]仅还原基础布局，不调用模型。</span>
+</div>
+<div v-else class="art-choice">
+  <div class="art-modes" role="group" aria-label="生成类型">
+    <button v-for="option in [['auto','自动判断','Sparkles'],['image','图片','Image'],['web','网页','AppWindow']]"
+      :key="option[0]" type="button" :aria-pressed="gen.output===option[0]" @click="gen.output=option[0]">
+      <ico :name="option[2]" :size="15"/>[[ option[1] ]]
+    </button>
+  </div>
+  <div class="art-route" aria-live="polite">
+    <span v-if="detecting">[[ routeError || '正在判断生成类型…' ]]</span>
+    <span v-else-if="gen.output==='auto'&&!autoPrompt">标志、插画和海报生成图片，网站和应用生成可运行的页面。</span>
+    <template v-else>
+      <b>[[ imageMode?'生成图片':'生成网页' ]]</b>
+      <span v-if="gen.output==='auto'">[[ routeResult.reason ]]</span>
+      <span v-if="outputReady">将发送给 [[ imageMode?imageConfig.model:genModel ]]，可能产生费用。</span>
+      <span v-else>[[ imageMode?'尚未配置生图服务。':'尚未配置网页模型。' ]]</span>
+    </template>
+  </div>
+  <div v-if="imageMode" class="art-controls">
+    <label>画幅<select v-model="gen.size" aria-label="图片画幅">
+      <option value="auto">[[ gen.output==='auto' && routeResult.canvas && routeResult.canvas!=='auto' ? '自动 · '+canvasName(routeResult.canvas) : '自动构图' ]]</option><option value="1024x1024">方形 1∶1</option>
+      <option value="1536x1024">横向 3∶2</option><option value="1024x1536">竖向 2∶3</option>
+    </select></label>
+    <label>画质<select v-model="gen.quality" aria-label="图片画质">
+      <option value="auto">自动</option><option value="low">草稿</option>
+      <option value="medium">标准</option><option value="high">高清</option>
+    </select></label>
+  </div>
+</div>

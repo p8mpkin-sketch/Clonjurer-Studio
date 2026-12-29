@@ -1,0 +1,192 @@
+<div v-if="view==='dashboard'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+    <div class="dash mx-auto px-6 sm:px-10 pt-8 sm:pt-10 pb-20">
+    <div class="pg-head"><div><h1 class="pg-title">项目空间</h1>
+    <p class="pg-meta">按项目整理网站和生成结果，查看最近的变化。</p></div>
+    <div class="v-buttons"><button class="mt-btn" @click="openImport" v-if="canWrite"><ico name="ArchiveRestore"/>导入存档</button>
+    <button class="mt-btn primary" v-if="canWrite" @click="openProjectModal"><ico name="Plus"/>新建项目</button></div></div>
+      <nav v-if="!isFirstRun" class="dash-stats" aria-label="概览">
+        <button type="button" @click="dashJump('projects')">项目 <b class="tnums">[[ countUp.projects ]]</b></button>
+        <button type="button" @click="dashJump('tasks')">任务 <b class="tnums">[[ countUp.tasks ]]</b></button>
+        <button type="button" @click="dashJump('score')" title="只统计克隆任务">克隆平均还原度 <b class="tnums">[[ dashAvg ]]</b></button>
+        <button type="button" @click="dashJump('running')" :class="{ live: countUp.running }">正在运行 <b class="tnums">[[ countUp.running ]]</b><span v-if="countUp.running" class="dash-live"></span></button>
+      </nav>
+
+      <section v-if="live.tasks.length" class="run-strip">
+        <div class="dash-sec-head"><div class="flex items-baseline gap-3"><h2 class="dash-sec-title">正在进行</h2><span class="text-[13px] text-slate-500 tnums">[[ live.tasks.length ]] 个<template v-if="live.pending_total"> · 排队 [[ live.pending_total ]]</template></span></div>
+          <button type="button" class="dash-link" @click="dashJump('running')">查看全部</button></div>
+        <div class="run-list">
+          <button v-for="t in live.tasks.slice(0, 4)" :key="t.id" type="button" class="run-item" @click="openRunning(t.id)">
+            <div class="run-top"><b class="truncate">[[ t.domain ]]</b><span>[[ fmtDur(t.elapsed_s) ]]<template v-if="t.eta_s != null"> · [[ etaText(t.eta_s) ]]</template></span></div>
+            <div class="run-steps"><span v-for="st in liveSteps(t, isGenTask(t))" :key="st.name" :class="st.state"></span></div>
+            <div class="run-stage">[[ liveSteps(t, isGenTask(t)).find(x => x.state==='active') ? liveSteps(t, isGenTask(t)).find(x => x.state==='active').name : stageText(t.stage) ]]<small v-if="t.creator"> · [[ t.creator ]]</small></div>
+          </button>
+        </div>
+      </section>
+
+      <div class="dash-body">
+      <!-- 项目: 首页主体, 唯一带缩略图的区块 -->
+      <section class="dash-main" ref="dashProjects">
+        <!-- 工具条: 筛选 · 搜索 · 排序 · 视图 -->
+        <div class="proj-bar">
+          <div class="ui-seg" role="group" aria-label="筛选项目">
+            <button v-for="f in projFilters" :key="f.id" type="button" :aria-pressed="projFilter===f.id ? 'true' : 'false'" @click="projFilter=f.id">
+              [[ f.label ]]<span class="proj-bar-count">[[ f.count ]]</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+              <input v-model="projectQ" placeholder="搜索项目" aria-label="搜索项目" class="proj-input w-44 pl-8">
+            </div>
+            <label class="proj-sort">
+              <span class="hidden sm:inline">排序</span>
+              <select v-model="projSort" aria-label="排序方式">
+                <option value="recent">最近更新</option>
+                <option value="score">平均还原度</option>
+                <option value="tasks">任务数</option>
+                <option value="name">名称</option>
+              </select>
+            </label>
+            <div class="ui-seg" role="group" aria-label="视图">
+              <button type="button" :aria-pressed="projView==='grid' ? 'true' : 'false'" @click="setProjView('grid')" title="网格" aria-label="网格视图"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+              <button type="button" :aria-pressed="projView==='list' ? 'true' : 'false'" @click="setProjView('list')" title="列表" aria-label="列表视图"><i data-lucide="list" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 网格 -->
+        <div v-if="projView==='grid'" class="dash-projects">
+          <div v-for="p in dashProjects" :key="p.id" class="dash-proj" @click="enterProject(p)">
+            <div class="dash-proj-mosaic">
+              <template v-if="projMeta[p.id].thumbs.length">
+                <img v-for="t in projMeta[p.id].thumbs" :key="t.id" :src="thumbUrl(t)" @error="thumbFail(t.id)" loading="lazy" alt="">
+              </template>
+              <div v-else class="dash-proj-empty"><i data-lucide="image" class="w-5 h-5"></i><span>还没有完成的克隆</span></div>
+              <span v-if="p.running_cnt" class="proj-live"><span></span>[[ p.running_cnt ]] 个运行中</span>
+            </div>
+            <div class="px-5 pt-4 pb-5">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full shrink-0" :style="{ background: p.color }"></span>
+                <span class="text-base font-medium text-slate-100 truncate">[[ p.name ]]</span>
+                <button v-if="canWrite" @click.stop="projectMenu = (projectMenu===p.id ? null : p.id)" title="项目操作" aria-label="项目操作"
+                  class="ml-auto w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-100 hover:bg-white/[0.06] transition-colors shrink-0">
+                  <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="text-[13px] text-slate-500 mt-1 truncate">[[ p.description || '暂无描述' ]]</p>
+              <div class="flex items-end gap-5 mt-5">
+                <div v-if="!p.task_cnt" class="text-[13px] text-slate-500">还没有任务。<button v-if="canWrite" type="button" class="dash-link" @click.stop="enterProject(p); goModule('create')">在这个项目里新建克隆</button></div>
+                <div v-if="p.task_cnt" class="shrink-0">
+                  <div class="dash-proj-score" :class="p.avg_score == null ? 'text-slate-600' : ''">[[ p.avg_score != null ? p.avg_score.toFixed(1) : '—' ]]</div>
+                  <div class="text-[12px] text-slate-500 mt-0.5">平均还原度</div>
+                </div>
+                <div v-if="p.task_cnt" class="flex-1 min-w-0 pb-1">
+                  <div class="proj-rate"><span :style="{ width: projMeta[p.id].rate + '%' }"></span><i v-if="p.fail_cnt" :style="{ width: projMeta[p.id].failRate + '%' }"></i></div>
+                  <div class="ratio-meta"><span><b>[[ p.ok_cnt || 0 ]]</b> / [[ p.task_cnt ]] 成功</span><span v-if="p.fail_cnt" class="is-bad"><b>[[ p.fail_cnt ]]</b> 失败</span></div>
+                </div>
+              </div>
+              <div class="proj-foot">
+                <span>[[ relTime(projMeta[p.id].last) ]]更新</span>
+                <span v-if="projPeople(p).length" class="av-stack" :title="projPeople(p).join('、')">
+                  <span v-for="n in projPeople(p).slice(0, 4)" :key="n" class="av" :class="avTone(n)">[[ n.slice(0, 1) ]]</span>
+                </span>
+                <span v-else>[[ p.batch_cnt ]] 个批次</span>
+              </div>
+            </div>
+            <div v-if="projectMenu===p.id" @click.stop="projectMenu=null" class="fixed inset-0 z-[60]"></div>
+            <div v-if="projectMenu===p.id" @click.stop class="proj-menu" style="top:calc(148px + 44px)">
+              <button @click.stop="openRenameModal(p); projectMenu=null"><i data-lucide="pencil" class="w-4 h-4"></i>修改名称和描述</button>
+              <button @click.stop="exportProject(p); projectMenu=null"><i data-lucide="package" class="w-4 h-4"></i>导出项目 ZIP</button>
+              <button @click.stop="archiveProject(p); projectMenu=null"><i data-lucide="archive" class="w-4 h-4"></i>打包存档</button>
+              <button v-if="p.id !== defaultProjectId" @click.stop="deleteProject(p); projectMenu=null" class="danger"><i data-lucide="trash-2" class="w-4 h-4"></i>删除项目</button>
+            </div>
+          </div>
+          <button v-if="canWrite && !projectQ && projFilter==='all'" @click="openProjectModal()" class="dash-proj dash-proj-new">
+            <i data-lucide="plus" class="w-5 h-5"></i><span>新建项目</span>
+            <small>按客户或用途分组管理克隆任务</small>
+          </button>
+        </div>
+
+        <!-- 列表 -->
+        <div v-else class="proj-table" role="table" aria-label="项目列表">
+          <div class="proj-row proj-head" role="row">
+            <span></span>
+            <button type="button" @click="projSort='name'" :class="projSort==='name' ? 'on' : ''">项目</button>
+            <span class="hide-sm proj-col-owner">负责人</span>
+            <button type="button" @click="projSort='score'" :class="projSort==='score' ? 'on' : ''" class="text-right">平均还原度</button>
+            <button type="button" @click="projSort='tasks'" :class="projSort==='tasks' ? 'on' : ''" class="hide-sm proj-tasks">任务</button>
+            <button type="button" @click="projSort='recent'" :class="projSort==='recent' ? 'on' : ''" class="hide-sm proj-col-recent">最近更新</button>
+            <span></span>
+          </div>
+          <div v-for="p in dashProjects" :key="p.id" class="proj-row" role="row" @click="enterProject(p)">
+            <div class="proj-thumb">
+              <img v-if="projMeta[p.id].thumbs.length" :src="thumbUrl(projMeta[p.id].thumbs[0])" loading="lazy" alt="">
+              <i v-else data-lucide="image" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ background: p.color }"></span>
+                <span class="text-[14px] font-medium text-slate-100 truncate">[[ p.name ]]</span>
+                <span v-if="p.running_cnt" class="proj-live inline"><span></span>[[ p.running_cnt ]]</span>
+              </div>
+              <div class="text-[12px] text-slate-500 truncate mt-0.5">[[ p.description || '暂无描述' ]]</div>
+            </div>
+            <div class="hide-sm proj-col-owner min-w-0">
+              <div v-if="projPeople(p).length" class="proj-owner" :title="projPeople(p).join('、')">
+                <span class="av-stack">
+                  <span v-for="n in projPeople(p).slice(0, 3)" :key="n" class="av" :class="avTone(n)">[[ n.slice(0, 1) ]]</span>
+                </span>
+                <span class="truncate">[[ projPeople(p)[0] ]]</span><small v-if="projPeople(p).length > 1" class="shrink-0">+[[ projPeople(p).length - 1 ]]</small>
+              </div>
+              <span v-else class="text-[13px] text-slate-600">—</span>
+            </div>
+            <div class="text-right serif-num text-[24px] leading-none" :class="p.avg_score == null ? 'text-slate-600' : 'text-slate-100'">[[ p.avg_score != null ? p.avg_score.toFixed(1) : '—' ]]</div>
+            <div class="hide-sm proj-tasks" :title="(p.ok_cnt || 0) + ' 个成功, ' + (p.fail_cnt || 0) + ' 个失败, 共 ' + p.task_cnt + ' 个任务'">
+              <div class="proj-rate"><span :style="{ width: projMeta[p.id].rate + '%' }"></span><i v-if="p.fail_cnt" :style="{ width: projMeta[p.id].failRate + '%' }"></i></div>
+              <div class="ratio-meta"><span><b>[[ p.ok_cnt || 0 ]]</b> / [[ p.task_cnt ]] 成功</span><span v-if="p.fail_cnt" class="is-bad"><b>[[ p.fail_cnt ]]</b> 失败</span></div>
+            </div>
+            <div class="text-[13px] text-slate-400 hide-sm proj-col-recent">[[ relTime(projMeta[p.id].last) ]]</div>
+            <div class="relative flex justify-end">
+              <button v-if="canWrite" @click.stop="projectMenu = (projectMenu===p.id ? null : p.id)" title="项目操作" aria-label="项目操作"
+                class="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-100 hover:bg-white/[0.06] transition-colors">
+                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+              </button>
+              <div v-if="projectMenu===p.id" @click.stop="projectMenu=null" class="fixed inset-0 z-[60]"></div>
+              <div v-if="projectMenu===p.id" @click.stop class="proj-menu" style="top:32px">
+                <button @click.stop="openRenameModal(p); projectMenu=null"><i data-lucide="pencil" class="w-4 h-4"></i>修改名称和描述</button>
+                <button @click.stop="exportProject(p); projectMenu=null"><i data-lucide="package" class="w-4 h-4"></i>导出项目 ZIP</button>
+              <button @click.stop="archiveProject(p); projectMenu=null"><i data-lucide="archive" class="w-4 h-4"></i>打包存档</button>
+                <button v-if="p.id !== defaultProjectId" @click.stop="deleteProject(p); projectMenu=null" class="danger"><i data-lucide="trash-2" class="w-4 h-4"></i>删除项目</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="!dashProjects.length && (projectQ || projFilter!=='all')" class="proj-none">
+          没有符合条件的项目。<button type="button" class="dash-link" @click="projectQ=''; projFilter='all'">清除筛选</button>
+        </div>
+      </section>
+      <!-- 最近动态: 纯文字时间线, 与项目卡片区分主次 -->
+      <aside class="dash-rail" aria-label="最近动态">
+        <div class="dash-sec-head">
+          <h2 class="dash-rail-title">最近动态</h2>
+          <button @click="clearMatrixFilters(); goModule('tasks')" class="dash-link text-[13px]">全部任务<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <ol v-if="dashActivity.length" class="dash-feed">
+          <li v-for="t in dashActivity" :key="t.id">
+            <button type="button" class="dash-feed-row" @click="openTaskDetail(t)" :title="t.target_url">
+              <span class="dash-feed-dot" :class="'is-' + (t.status === 'completed' ? 'ok' : (t.status === 'failed' ? 'bad' : 'run'))"></span>
+              <span class="dash-feed-text">
+                <span class="dash-feed-domain">[[ taskTitle(t) ]]</span>
+                <span class="dash-feed-sub"><template v-if="t.creator_name"><b>[[ t.creator_name ]]</b> · </template>[[ taskSub(t) ]] · [[ relTime(t.updated_at || t.created_at) ]]</span>
+              </span>
+              <span v-if="t.status === 'completed' && t.similarity_score != null" class="dash-feed-score">[[ Number(t.similarity_score).toFixed(1) ]]</span>
+              <span v-else-if="t.status === 'failed'" class="dash-feed-tag is-bad">失败</span>
+              <span v-else class="dash-feed-tag">[[ t.status === 'pending' ? '排队中' : '进行中' ]]</span>
+            </button>
+          </li>
+        </ol>
+        <div v-else class="dash-feed-empty">还没有克隆记录。在工作台添加第一个网址。</div>
+      </aside>
+      </div>
+    </div>
+</div>

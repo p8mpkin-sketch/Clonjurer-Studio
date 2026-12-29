@@ -1,0 +1,41 @@
+<div v-if="schedModal.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="schedModal.open=false">
+  <form class="mt-modal" @submit.prevent="saveSchedule()">
+    <h3>[[ schedModal.id ? '编辑定时任务' : '新建定时任务' ]]</h3>
+    <label for="sc-name">名称</label>
+    <input id="sc-name" v-model="schedModal.name" maxlength="60" class="mt-input" placeholder="例如：竞品官网每日巡检">
+    <label for="sc-urls">网址（每行一个）</label>
+    <textarea id="sc-urls" v-model="schedModal.urls" rows="4" class="mt-input mt-textarea" placeholder="https://example.com"></textarea>
+    <label>频率</label>
+    <div class="ui-seg w-full" role="group" aria-label="频率">
+      <button v-for="f in [['hourly','每小时'],['daily','每天'],['weekdays','工作日'],['weekly','每周']]" :key="f[0]" type="button" class="flex-1" :aria-pressed="schedModal.freq===f[0] ? 'true' : 'false'" @click="schedModal.freq=f[0]">[[ f[1] ]]</button>
+    </div>
+    <div v-if="schedModal.freq==='weekly'" class="ui-seg w-full mt-1" role="group" aria-label="星期">
+      <button v-for="(d, i) in ['一','二','三','四','五','六','日']" :key="i" type="button" class="flex-1" :aria-pressed="schedModal.weekday===i ? 'true' : 'false'" @click="schedModal.weekday=i">[[ d ]]</button>
+    </div>
+    <div class="flex gap-2">
+      <div v-if="schedModal.freq!=='hourly'" class="flex-1 flex flex-col gap-1"><label for="sc-time">时间</label><input id="sc-time" v-model="schedModal.time" type="time" class="mt-input"></div>
+      <div v-else class="flex-1 flex flex-col gap-1"><label for="sc-min">每小时第几分钟</label><input id="sc-min" v-model.number="schedModal.minute" type="number" min="0" max="59" class="mt-input"></div>
+      <div class="flex-1 flex flex-col gap-1"><label for="sc-proj">放进项目</label>
+        <select id="sc-proj" v-model="schedModal.project_id" class="mt-select"><option value="">默认项目</option><option v-for="p in projects" :key="p.id" :value="p.id">[[ p.name ]]</option></select></div>
+    </div>
+    <div v-if="schedTzNote" class="text-[12px] text-slate-500">[[ schedTzNote ]]</div>
+    <label for="sc-notify">跑完后通知</label>
+    <div class="flex gap-2">
+      <select id="sc-notify" v-model="schedModal.notify" class="mt-select" style="flex:0 0 auto;width:auto">
+        <option value="change">有变化或失败时</option><option value="always">每次都通知</option><option value="off">不通知</option>
+      </select>
+      <input id="sc-webhook" v-model="schedModal.webhook_url" :disabled="schedModal.notify==='off'" class="mt-input font-mono flex-1 min-w-0" spellcheck="false" aria-label="通知地址"
+        :placeholder="schedModal.webhook_masked ? '已设置 ' + schedModal.webhook_masked + '，留空不改' : '机器人 Webhook 地址（飞书 / 钉钉 / 企业微信 / Slack / 自定义）'">
+    </div>
+    <div class="text-[12px] text-slate-500 flex items-center gap-2 flex-wrap">
+      <span>按地址自动适配消息格式；钉钉机器人设了关键词时请包含「定时任务」。</span>
+      <button v-if="schedModal.id && schedModal.webhook_masked && !schedModal.webhook_url" type="button" class="dash-link" :disabled="schedModal.testing" @click="testScheduleNotify()">[[ schedModal.testing ? '发送中…' : '发一条测试消息' ]]</button>
+      <button v-if="schedModal.webhook_masked && !schedModal.webhook_url" type="button" class="dash-link" @click="schedModal.webhook_clear = true; schedModal.webhook_masked = ''">清除地址</button>
+    </div>
+    <div v-if="schedModal.error" class="text-[12px] text-rose-400">[[ schedModal.error ]]</div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" class="mt-btn" @click="schedModal.open=false">取消</button>
+      <button type="submit" class="mt-btn primary" :disabled="schedModal.busy || !schedModal.name.trim() || !schedModal.urls.trim()">[[ schedModal.busy ? '保存中…' : '保存' ]]</button>
+    </div>
+  </form>
+</div>

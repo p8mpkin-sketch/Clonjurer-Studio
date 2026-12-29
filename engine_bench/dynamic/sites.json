@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "category": "白板绘图",
+    "url": "https://excalidraw.com/"
+  },
+  {
+    "id": 2,
+    "category": "Vue 在线编译",
+    "url": "https://play.vuejs.org/"
+  },
+  {
+    "id": 3,
+    "category": "代码格式化",
+    "url": "https://prettier.io/playground/"
+  },
+  {
+    "id": 4,
+    "category": "图表与示例编辑",
+    "url": "https://www.chartjs.org/docs/latest/samples/line/line.html"
+  },
+  {
+    "id": 5,
+    "category": "交互地图",
+    "url": "https://leafletjs.com/examples/quick-start/example.html"
+  },
+  {
+    "id": 7,
+    "category": "照片灯箱",
+    "url": "https://photoswipe.com/"
+  },
+  {
+    "id": 8,
+    "category": "折叠面板",
+    "url": "https://getbootstrap.com/docs/5.3/components/accordion/"
+  },
+  {
+    "id": 9,
+    "category": "React 开关表单",
+    "url": "https://mui.com/material-ui/react-switch/"
+  },
+  {
+    "id": 10,
+    "category": "日期选择器",
+    "url": "https://ant.design/components/date-picker/"
+  },
+  {
+    "id": 11,
+    "category": "案例目录检索",
+    "url": "https://docusaurus.io/showcase"
+  },
+  {
+    "id": 12,
+    "category": "图标库",
+    "url": "https://lucide.dev/icons/"
+  },
+  {
+    "id": 14,
+    "category": "日历排期",
+    "url": "https://fullcalendar.io/"
+  },
+  {
+    "id": 16,
+    "category": "交互教程",
+    "url": "https://react.dev/learn/thinking-in-react"
+  },
+  {
+    "id": 17,
+    "category": "开发工具门户",
+    "url": "https://vite.dev/"
+  },
+  {
+    "id": 19,
+    "category": "流程图编辑",
+    "url": "https://mermaid.live/"
+  },
+  {
+    "id": 20,
+    "category": "待办清单",
+    "url": "https://todomvc.com/examples/react/dist/"
+  },
+  {
+    "id": 21,
+    "category": "无障碍页签",
+    "url": "https://www.radix-ui.com/primitives/docs/components/tabs"
+  },
+  {
+    "id": 25,
+    "category": "数据表筛选",
+    "url": "https://tanstack.com/table/latest"
+  },
+  {
+    "id": 29,
+    "category": "数学排版",
+    "url": "https://www.mathjax.org/#demo"
+  },
+  {
+    "id": 30,
+    "category": "网页幻灯片",
+    "url": "https://revealjs.com/"
+  }
+]

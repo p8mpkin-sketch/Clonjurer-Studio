@@ -1,0 +1,60 @@
+<sheet v-if="modal" :title="dialogTitle" @close="modal=''">
+  <form v-if="modal==='advanced'" @submit.prevent="modal=''" class="stack">
+    <label>保存到项目<select v-model="project"><option v-for="p in projects" :value="p.id">[[ p.name ]]</option></select></label>
+    <label v-if="config.mode==='crawler'">同站页面上限（含首页）<input type="number" min="1" max="20" required v-model.number="config.max_pages"></label>
+    <label>渲染时限<select v-model="config.render_timeout"><option :value="0">自动</option><option v-for="n in [...new Set([15,30,60,90,120,config.render_timeout].filter(Boolean))].sort((a,b)=>a-b)" :value="n">[[ n ]] 秒</option></select></label>
+    <label class="check"><input type="checkbox" v-model="config.similarity">对比原站截图并计算还原度</label>
+    <label class="check"><input type="checkbox" v-model="config.mock_api">保存离线展示所需的接口数据</label>
+    <label class="check"><input type="checkbox" v-model="config.cssom">保留浏览器渲染后的样式</label>
+    <label class="check"><input type="checkbox" v-model="config.disable_hydration">保留静态页面，停用原站脚本</label>
+    <label class="check"><input type="checkbox" v-model="config.proxy_fallback">缺少资源时允许联网回源</label>
+    <template v-if="config.mode==='single' && !config.package && !config.disable_hydration && !config.proxy_fallback">
+      <label class="check"><input type="checkbox" v-model="config.offline_demo">附加本地交互演示</label>
+      <p v-if="config.offline_demo" class="hint">仅用于已获授权的公开 HTTPS 示例页。演示在独立浏览器中断网运行，不支持登录和提交表单。下载后使用项目的 tools/play_demo.py 打开。</p>
+    </template>
+    <p class="hint">当前设置用于本次提交。网站工程为 ZIP，桌面及 Android 安装包需要对应的本机工具链。</p>
+    <div class="bottom"><button type="button" class="quiet" @click="configure">更多配置 ↗</button><button type="button" class="quiet" @click="restore">恢复默认</button><button class="primary">完成</button></div>
+  </form>
+  <div class="stack" v-if="modal==='help'">
+    <div v-for="(step,i) in guide" class="guide"><span>0[[ i+1 ]]</span><div><b>[[ step[0] ]]</b><p>[[ step[1] ]]</p></div></div>
+    <p class="hint">按 ⌘ / Ctrl + K 输入功能名称，或用 #任务编号直接打开工程检查器。</p>
+    <div class="bottom"><span class="hint"><kbd>/</kbd> 输入网址　<kbd>Esc</kbd> 关闭窗口</span><button class="primary" @click="modal=''">知道了</button></div>
+  </div>
+  <div class="stack" v-if="modal==='settings'">
+    <label v-if="canWrite">默认保存项目<select v-model="defaultProject"><option v-for="p in projects" :value="p.id">[[ p.name ]]</option></select></label>
+    <label class="check" v-if="canWrite"><input type="checkbox" v-model="remember">记住常用的克隆范围、设备和交付类型</label>
+    <label class="check"><input type="checkbox" v-model="reduce">减少界面动效</label>
+    <div class="bottom"><a v-if="admin" class="quiet" href="#admin" @click.prevent="navigate('admin')">更多管理设置 <ico name="ExternalLink"/></a><button class="primary" @click="saveSettings">保存设置</button></div>
+  </div>
+  <div class="stack" v-if="modal==='engine'">
+    <div class="facts"><div v-for="(name,key) in statuses" v-show="key"><strong>[[ queue[key]||0 ]]</strong>[[ name ]]</div></div>
+    <p v-if="diskLow">磁盘空间不足，清理后会自动恢复。</p>
+    <p>[[ paused?'排队的任务暂时不会开始，已开始的任务继续运行。':'浏览器空闲时会自动领取排队任务。' ]]</p>
+    <div class="bottom"><a href="#browserpool" @click.prevent="navigate('browserpool')" class="quiet">查看浏览器池 <ico name="ExternalLink"/></a><button class="soft" v-if="platformAdmin" :disabled="offline" @click="schedulerAction">[[ paused?'恢复':'暂停' ]]队列</button></div>
+  </div>
+  <form class="stack" v-if="modal==='project'||modal==='edit'" @submit.prevent="saveMeta">
+    <label>[[ modal==='project'?'项目名称':'任务名称' ]]<input v-model.trim="draft.name" :maxlength="modal==='project'?60:80" :required="modal==='project'" :minlength="modal==='project'?2:0" :placeholder="modal==='project'?'至少 2 个字符':'留空恢复原标题'" autofocus></label>
+    <label v-if="modal==='edit'">所在项目<select v-model="draft.project_id"><option v-for="p in projects" :value="p.id">[[ p.name ]]</option></select></label>
+    <label v-else>项目说明<textarea rows="3" v-model="draft.description" maxlength="500"></textarea></label>
+    <div class="bottom"><button type="button" class="quiet" @click="modal=''">取消</button><button class="primary" :disabled="saving">保存</button></div>
+  </form>
+  <div class="stack" v-if="modal==='confirm'">
+    <p>[[ confirmText ]]</p>
+    <div class="bottom"><button class="soft" @click="modal=''">取消</button><button class="primary" :disabled="saving" @click="confirmed">确认[[ confirmAction ]]</button></div>
+  </div>
+  <form class="stack" v-if="modal==='schedule'" @submit.prevent="saveSchedule">
+    <label>名称<input v-model.trim="draft.name" required maxlength="60" placeholder="例如 每周首页存档"></label>
+    <label>网站地址<textarea v-model="draft.source" rows="3" placeholder="每行一个网址" required></textarea></label>
+    <label>保存到项目<select v-model="draft.project_id"><option v-for="p in projects" :value="p.id">[[ p.name ]]</option></select></label>
+    <div class="line">
+      <label>频率<select v-model="draft.freq"><option v-for="(label,key) in frequencies" :value="key">[[ label ]]</option></select></label>
+      <label v-if="draft.freq==='weekly'">日期<select v-model="draft.weekday"><option v-for="(d,i) in '一二三四五六日'" :value="i">周[[ d ]]</option></select></label>
+      <label v-if="draft.freq==='hourly'">每小时第几分钟<input type="number" min="0" max="59" required v-model.number="draft.minute"></label>
+      <label v-else>运行时间<input type="time" v-model="draft.time" required></label>
+    </div>
+    <p class="hint" v-if="draft.copyOptions">沿用原任务的克隆范围、设备和交付类型。保存后按计划运行。</p>
+    <p class="hint">按引擎所在时区 UTC[[ zone ]] 运行，每次生成一个独立批次。</p>
+    <div class="bottom"><button type="button" class="quiet" @click="modal=''">取消</button><button class="primary" :disabled="saving">保存计划</button></div>
+  </form>
+  <p class="error" role="alert" v-if="dialogError">[[ dialogError ]]</p>
+</sheet>

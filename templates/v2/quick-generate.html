@@ -1,0 +1,33 @@
+<form class="launch-form fast-gen" @submit.prevent="runQuick(project)">
+  <div v-if="studioMode==='screenshot'" class="quick-shot" :class="{drag:gen.drag}"
+      @dragover.prevent="gen.drag=true" @dragleave.prevent="gen.drag=false" @drop.prevent="onGenDrop">
+    <input type="file" ref="quickFile" accept="image/*" hidden @change="handleGenFile">
+    <button type="button" class="pick-shot" @click="$refs.quickFile.click()">
+      <img v-if="gen.preview" :src="gen.preview" alt="截图预览">
+      <template v-else><ico name="ImagePlus" :size="22"/>选择、拖入或粘贴截图</template>
+    </button>
+    <template v-if="gen.preview">
+      <textarea v-if="genReady && gen.useModel" v-model="gen.hint" rows="2" maxlength="2000" placeholder="补充页面要求（选填）" aria-label="补充页面要求"></textarea>
+      <button type="button" class="iconbtn" aria-label="移除截图" @click="clearGenFile"><ico name="X"/></button>
+    </template>
+  </div>
+  <div v-else class="url-bar">
+    <textarea v-model="gen.description" rows="2" maxlength="4000" aria-label="页面需求"
+      @keydown.meta.enter.prevent="runQuick(project)" @keydown.ctrl.enter.prevent="runQuick(project)"
+      placeholder="描述一张图片或一个网页，例如咖啡店标志或预约官网"></textarea>
+  </div>
+  <div v-if="gen.error" class="error" role="alert">[[ gen.error ]]</div>
+  {% include 'v2/generation-mode.html' %}
+  <div class="launch-row">
+    <label v-if="!imageMode" class="launch-choice">
+      <ico name="Package" :size="16"/>[[ deliveries.find(d=>d.id===gen.package)?.label ]]<ico name="ChevronDown" :size="13"/>
+      <select v-model="gen.package" aria-label="生成交付类型"><option v-for="d in deliveries" :value="d.id" :disabled="gen.target==='flutter'&&d.id==='desktop'">[[ d.label ]]</option></select>
+    </label>
+    <button v-if="!imageMode" type="button" class="launch-choice" @click="editGeneration(project)"><ico name="SlidersHorizontal" :size="16"/>高级设置</button>
+    <button v-if="detecting || outputReady"  type="submit" class="primary launch" :disabled="gen.submitting || detecting">
+      [[ gen.submitting?'正在提交':imageMode?'生成图片':'开始生成' ]]<ico name="ArrowUpRight"/>
+    </button>
+    <button v-else-if="isPlatformAdmin()" type="button" class="primary launch" @click="imageMode?configureImage():navigate('settings')">[[ imageMode?'配置生图服务':'配置模型' ]] <ico name="ArrowUpRight"/></button>
+    <small v-else>请联系管理员配置模型</small>
+  </div>
+</form>

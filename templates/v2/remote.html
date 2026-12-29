@@ -1,0 +1,151 @@
+<div v-if="view==='remote'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">远程发布</h1>
+        <div class="pg-meta"><span class="rd-live"><span class="live-dot" :class="remoteRunning ? 'on' : ''"></span>[[ remoteRunning ]] 个在运行</span><span class="rd-desc"><span class="rd-sep">· </span>把克隆好的工程发布到你自己的服务器长期运行 · 凭据加密保存</span></div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <input v-model="remote.q" @input="loadRemoteSoon()" class="mt-input lk-search" placeholder="搜索名称 / 主机 / 备注" aria-label="搜索远程发布档案">
+        <button v-if="canWrite && (remote.list.length || remote.q)" type="button" class="mt-btn primary" @click="openRemoteCreate()"><i data-lucide="plus" class="w-4 h-4"></i>新建发布档案</button>
+      </div>
+    </div>
+
+    <section class="mt-panel">
+      <div v-if="remote.list.length" class="mt-row rd-row mt-row-head"><span>名称</span><span class="rd-c-host">服务器</span><span>最近状态</span><span class="rd-c-time">最近更新</span><span></span></div>
+      <div v-for="d in remote.list" :key="d.id" class="mt-row rd-row">
+        <div class="min-w-0">
+          <div class="text-[14px] text-slate-100 truncate">[[ d.name ]]</div>
+          <div class="text-[12px] text-slate-500 truncate tnums">RD-[[ String(d.seq).padStart(3, '0') ]] · 克隆 #[[ d.clone_task_id ]] [[ d.clone_domain ]]<span class="rd-host-inline"> · [[ d.host ]]</span></div>
+        </div>
+        <div class="rd-c-host min-w-0">
+          <span class="lk-target" :title="d.username + '@' + d.host + ':' + d.ssh_port">[[ d.host ]]:[[ d.ssh_port ]]</span>
+          <div class="rd-sub tnums">服务端口 [[ d.remote_port ]]</div>
+        </div>
+        <div class="min-w-0">
+          <div class="dp-state" :class="remoteStateClass(d.status)">
+            <i v-if="d.status==='deploying'" key="spin" data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i><span v-else key="dot" class="dot"></span>[[ remoteStatusText(d.status) ]]<span v-if="d.status==='deploying'" class="rd-pct tnums">[[ d.progress ]]%</span>
+          </div>
+          <template v-if="d.status==='deploying'">
+            <div class="rd-bar" role="progressbar" :aria-valuenow="d.progress" aria-valuemin="0" aria-valuemax="100" :aria-label="d.name + ' 发布进度'"><i :style="{ width: d.progress + '%' }"></i></div>
+            <div class="rd-sub truncate">[[ d.stage ]]</div>
+          </template>
+          <div v-else-if="d.status==='failed' && d.stage" class="rd-sub lk-err truncate">[[ d.stage ]]</div>
+          <a v-else-if="d.status==='running' && d.service_url" :href="d.service_url" target="_blank" rel="noopener" class="dp-link rd-sub truncate block">[[ d.service_url.replace(/^https?:\/\//, '') ]]</a>
+        </div>
+        <div class="rd-c-time text-[12px] text-slate-500 tnums">[[ d.status==='idle' ? '—' : (d.updated_at || '').slice(5, 16) ]]</div>
+        <div class="rd-acts flex items-center justify-end gap-0.5">
+          <template v-if="canWrite">
+            <button type="button" class="mt-icon" :disabled="d.status==='deploying'" :title="d.status==='idle' ? '发布' : '重新发布'" aria-label="发布" @click="deployRemote(d)"><i data-lucide="rocket" class="w-4 h-4"></i></button>
+            <button v-if="d.status==='running'" key="stop" type="button" class="mt-icon" title="停止" aria-label="停止" @click="remoteAction(d, 'stop')"><i data-lucide="square" class="w-4 h-4"></i></button>
+            <button v-else key="start" type="button" class="mt-icon" :disabled="d.status==='deploying' || d.status==='idle'" title="启动" aria-label="启动" @click="remoteAction(d, 'start')"><i data-lucide="play" class="w-4 h-4"></i></button>
+          </template>
+          <button type="button" class="mt-icon" title="日志" aria-label="日志" @click="openRemoteLog(d)"><i data-lucide="scroll-text" class="w-4 h-4"></i></button>
+          <template v-if="canWrite">
+            <button type="button" class="mt-icon" :disabled="d.status==='deploying'" title="编辑" aria-label="编辑" @click="editRemote(d)"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button type="button" class="mt-icon" :disabled="d.status==='deploying'" title="删除" aria-label="删除" @click="openRemoteDelete(d)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </template>
+        </div>
+      </div>
+      <div v-if="!remote.list.length && remote.q.trim()" key="rd-nomatch" class="pg-empty">没有匹配「[[ remote.q.trim() ]]」的发布档案</div>
+      <div v-else-if="!remote.list.length" key="rd-empty" class="pg-empty lg">
+        <ico name="CloudUpload"/><strong>还没有发布档案</strong>
+        <span>为工程选择自己的服务器，并在这里跟进发布进度、运行状态和日志。</span>
+        <button v-if="canWrite" type="button" class="mt-btn primary" @click="openRemoteCreate()">新建发布档案</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 新建 / 编辑档案 -->
+  <div v-if="remote.modal" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="remote.modal=false">
+    <form class="mt-modal wide rd-form" role="dialog" aria-modal="true" aria-labelledby="rd-form-title" @submit.prevent="saveRemote()">
+      <h3 id="rd-form-title">[[ remote.editing ? '编辑发布档案' : '新建发布档案' ]]</h3>
+      <p>工程会放在服务器的 ~/clonjurer_deploy/rd_编号 目录下，用 Python 虚拟环境运行。首次连接会记下服务器指纹，之后指纹变化会拒绝连接。</p>
+      <div class="rd-grid">
+        <div class="rd-span"><label for="rd-name">名称</label>
+          <input id="rd-name" v-model="remote.form.name" class="mt-input" maxlength="120" placeholder="例如：活动页正式环境" required></div>
+        <div class="rd-span"><label for="rd-clone">发布哪个克隆</label>
+          <select id="rd-clone" v-model="remote.form.clone_task_id" class="mt-select" required>
+            <option value="">请选择已完成的克隆任务</option>
+            <option v-for="t in completedTasks" :key="t.id" :value="t.id">#[[ t.id ]] [[ t.domain ]]</option>
+          </select></div>
+        <div><label for="rd-host">服务器地址</label>
+          <input id="rd-host" v-model="remote.form.host" class="mt-input font-mono" spellcheck="false" placeholder="IP 或域名" required></div>
+        <div><label for="rd-sshport">SSH 端口</label>
+          <input id="rd-sshport" v-model.number="remote.form.ssh_port" type="number" min="1" max="65535" class="mt-input font-mono"></div>
+        <div><label for="rd-user">用户名</label>
+          <input id="rd-user" v-model="remote.form.username" class="mt-input font-mono" spellcheck="false" placeholder="root"></div>
+        <div><label for="rd-auth">认证方式</label>
+          <select id="rd-auth" v-model="remote.form.auth_type" class="mt-select">
+            <option value="password">口令</option>
+            <option value="key">私钥</option>
+          </select></div>
+        <div class="rd-span">
+          <label for="rd-secret">[[ remote.form.auth_type==='key' ? '私钥' : '口令' ]]<span v-if="remote.form.auth_type==='key'" class="rd-hint">OpenSSH / PEM 格式，不支持带口令的私钥</span><span v-if="remoteKeepSecret" class="rd-hint">· 留空表示不修改</span></label>
+          <textarea v-if="remote.form.auth_type==='key'" id="rd-secret" v-model="remote.form.password" class="mt-input mt-textarea font-mono rd-key" spellcheck="false" autocomplete="off" :placeholder="remoteKeepSecret ? '已保存（不显示）' : '-----BEGIN OPENSSH PRIVATE KEY-----'"></textarea>
+          <input v-else id="rd-secret" v-model="remote.form.password" type="password" class="mt-input" autocomplete="new-password" :placeholder="remoteKeepSecret ? '已保存（不显示）' : ''">
+        </div>
+        <div><label for="rd-port">服务端口</label>
+          <input id="rd-port" v-model.number="remote.form.remote_port" type="number" min="1" max="65535" class="mt-input font-mono"></div>
+        <div><label for="rd-note">备注（可选）</label>
+          <input id="rd-note" v-model="remote.form.note" class="mt-input" maxlength="300" placeholder="用途说明"></div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" class="mt-btn" :disabled="remote.test.busy || !remote.form.host" @click="testRemoteConn()"><i :data-lucide="remote.test.busy ? 'loader' : 'plug-zap'" :class="remote.test.busy ? 'animate-spin' : ''" class="w-4 h-4"></i>[[ remote.test.busy ? '测试中…' : '测试连接' ]]</button>
+        <span v-if="remote.test.msg" class="rd-test-msg" :class="remote.test.ok ? 'rd-ok' : 'lk-err'" role="status">[[ remote.test.msg ]]</span>
+      </div>
+      <div v-if="remote.editing && remote.form.host_fingerprint" class="ui-hint rd-fp">
+        已记录服务器指纹 <span class="font-mono">[[ remote.form.host_fingerprint ]]</span>
+        <label class="flex items-center gap-2 mt-1"><input type="checkbox" v-model="remote.form.reset_host_key">重置主机指纹（服务器确实重装或换过密钥时才勾选）</label>
+      </div>
+      <label v-if="!remote.editing" class="flex items-center gap-2"><input type="checkbox" v-model="remote.form.deploy_now">保存后立即发布</label>
+      <div v-if="remote.error" class="ui-hint lk-err">[[ remote.error ]]</div>
+      <div class="flex justify-end gap-2 mt-2">
+        <button type="button" class="mt-btn" @click="remote.modal=false">取消</button>
+        <button type="submit" class="mt-btn primary" :disabled="remote.busy">[[ remote.busy ? '保存中…' : '保存' ]]</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 日志 -->
+  <div v-if="remote.log" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="closeRemoteLog()">
+    <div class="mt-modal wide" role="dialog" aria-modal="true" aria-labelledby="rd-log-title">
+      <div class="flex items-center gap-3">
+        <h3 id="rd-log-title" class="flex-1 truncate">[[ remote.log.name ]]</h3>
+        <button type="button" class="mt-icon" title="复制日志" aria-label="复制日志" @click="copyText(remoteLogText)"><i data-lucide="copy" class="w-4 h-4"></i></button>
+        <button type="button" class="mt-icon" title="刷新" aria-label="刷新" @click="refreshRemoteLog().then(() => toast('日志已刷新'))"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+        <button type="button" class="mt-icon" title="关闭" aria-label="关闭" @click="closeRemoteLog()"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="tnums">[[ remote.log.username ]]@[[ remote.log.host ]]:[[ remote.log.ssh_port ]] · [[ remote.log.remote_dir ]] · [[ remoteStatusText(remote.log.status) ]]<template v-if="remote.log.host_fingerprint"> · 指纹 [[ remote.log.host_fingerprint ]]</template></p>
+      <div v-if="remote.log.status==='deploying'">
+        <div class="flex items-center justify-between text-[12px] text-slate-500"><span class="truncate">[[ remote.log.stage ]]</span><span class="tnums">[[ remote.log.progress ]]%</span></div>
+        <div class="rd-bar" role="progressbar" :aria-valuenow="remote.log.progress" aria-valuemin="0" aria-valuemax="100" aria-label="发布进度"><i :style="{ width: remote.log.progress + '%' }"></i></div>
+      </div>
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="ui-seg" role="group" aria-label="日志类型">
+          <button type="button" :aria-pressed="remote.logKind==='deploy' ? 'true' : 'false'" @click="remote.logKind='deploy'">部署日志</button>
+          <button type="button" :aria-pressed="remote.logKind==='runtime' ? 'true' : 'false'" @click="remote.logKind='runtime'">运行日志</button>
+        </div>
+        <a v-if="remote.log.status==='running' && remote.log.service_url" :href="remote.log.service_url" target="_blank" rel="noopener" class="dp-link ml-auto truncate">[[ remote.log.service_url.replace(/^https?:\/\//, '') ]]</a>
+      </div>
+      <div ref="remoteLogBody" class="deploy-term h-[320px] overflow-y-auto overflow-x-hidden">
+        <div v-for="(ln, i) in remoteLogLines(remoteLogText)" :key="i" :class="ln.cls">[[ ln.t ]]</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认 -->
+  <div v-if="remote.del" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="remote.del=null">
+    <div class="mt-modal" role="dialog" aria-modal="true" aria-labelledby="rd-del-title">
+      <h3 id="rd-del-title">删除发布档案「[[ remote.del.name ]]」？</h3>
+      <p>会先停掉服务器上的服务，再删除这条档案。克隆任务和导出包不受影响。</p>
+      <label class="rd-check"><input type="checkbox" v-model="remote.delPurge"><span>同时删除服务器上的工程目录 <span class="font-mono">[[ remote.del.remote_dir ]]</span></span></label>
+      <div v-if="remote.delErr" class="ui-hint lk-err">[[ remote.delErr ]]</div>
+      <div class="flex justify-end gap-2 mt-2">
+        <button type="button" class="mt-btn" @click="remote.del=null">取消</button>
+        <button v-if="remote.delCanForce" type="button" class="mt-btn" :disabled="remote.busy" @click="deleteRemote(true)">只删档案</button>
+        <button type="button" class="mt-btn danger" :disabled="remote.busy" @click="deleteRemote(false)">[[ remote.busy ? '处理中…' : '删除' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>

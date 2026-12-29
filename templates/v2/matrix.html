@@ -1,0 +1,202 @@
+<section v-if="activeTab==='matrix'" class="matrix" ref="matrixTop" aria-label="批量管理">
+  <header class="matrix-head">
+    <div>
+      <h1 class="pg-title">批量管理</h1>
+      <p class="pg-meta" aria-live="polite" v-if="!matrixError">共 [[ pg.total ]] 个任务<template v-if="pg.scored"> · [[ pg.scored ]] 个克隆的平均还原度 [[ Number(pg.average).toFixed(1) ]]%</template></p>
+    </div>
+    <div class="v-buttons">
+      <button class="mt-btn" @click="navigate('dashboard')"><ico name="Folders" :size="16"/>管理项目</button>
+      <button v-if="canWrite" class="mt-btn primary" @click="navigate('create')"><ico name="Plus" :size="16"/>新建克隆</button>
+    </div>
+  </header>
+  <div class="matrix-filters">
+    <label class="matrix-search"><ico name="Search" :size="16"/><input v-model="searchQ" type="search" maxlength="200" placeholder="搜索名称、网址或批次" aria-label="搜索批量任务"></label>
+    <select :value="currentProjectId" @change="selectProject($event.target.value)" aria-label="按项目筛选">
+      <option value="">全部项目</option>
+      <option v-for="p in projects" :key="p.id" :value="p.id">[[ p.name ]]</option>
+    </select>
+    <select v-model="currentBatchId" aria-label="按批次筛选">
+      <option value="">全部批次</option>
+      <option v-if="currentBatchId && !matrixChoices.some(b=>b.id===Number(currentBatchId))" :value="currentBatchId">批次 #[[ currentBatchId ]]</option>
+      <option v-for="b in matrixChoices" :key="b.id" :value="b.id">#[[ b.id ]] · [[ b.name ]]</option>
+    </select>
+    <select v-model="statusFilter" aria-label="按状态筛选">
+      <option value="">全部状态</option><option value="pending">排队中</option><option value="running">运行中</option>
+      <option value="completed">已完成</option><option value="failed">失败</option>
+    </select>
+    <select v-model="taskSort" aria-label="任务排序"><option value="recent">最近创建</option><option value="score">分数从高到低</option></select>
+    <div class="matrix-options">
+      <label><input type="checkbox" v-model="groupByDomain">同域名只看最新任务</label>
+      <button v-if="searchQ || currentProjectId || currentBatchId || statusFilter || groupByDomain || taskSort !== 'recent'" class="dash-link" @click="clearMatrixFilters">清除筛选</button>
+      <div class="ui-seg" role="group" aria-label="显示方式">
+        <button aria-label="网格卡片视图" title="网格卡片视图" :aria-pressed="matrixView==='grid'" @click="matrixView='grid'"><ico name="LayoutGrid" :size="16"/></button>
+        <button aria-label="紧凑表格视图" title="紧凑表格视图" :aria-pressed="matrixView==='table'" @click="matrixView='table'"><ico name="List" :size="16"/></button>
+      </div>
+      <button class="mt-icon" aria-label="刷新任务" title="刷新任务" @click="refreshTasks();loadMatrixBatches()"><ico name="RefreshCw" :size="16"/></button>
+    </div>
+  </div>
+  <div v-if="matrixError" class="matrix-empty" role="alert">[[ matrixError ]] <button class="mt-btn" @click="refreshTasks">重新加载</button></div>
+  <div v-else-if="matrixLoading" class="matrix-empty" role="status">正在读取任务…</div>
+  <div v-else-if="!tasks.length" class="matrix-empty">
+    <template v-if="searchQ || statusFilter || currentBatchId || currentProjectId">没有符合条件的任务。<button class="dash-link" @click="clearMatrixFilters">清除筛选</button></template>
+    <template v-else>还没有任务。<button class="dash-link" @click="navigate('home')">前往工作台</button></template>
+  </div>
+  <template v-else>
+    <div class="matrix-options matrix-pick">
+      <label><input type="checkbox" :checked="selectedIds.size===tasks.length" :indeterminate="selectedIds.size>0 && selectedIds.size<tasks.length" @change="$event.target.checked ? selectAllVisible() : selectedIds=new Set()">全选本页</label>
+      <div v-if="selectedIds.size" class="sel-bar">
+        <b>已选 [[ selectedIds.size ]] 项</b>
+        <button v-if="canWrite" @click="batchRebuild" :disabled="batchBusy">[[ batchBusy ? '入队中…' : '重建' ]]</button>
+        <button @click="archiveSelected">打包存档</button>
+        <button v-if="canWrite" @click="openTaskEdit(selTasks)">移动到项目</button>
+        <button v-if="canWrite" class="danger" @click="deleteTasks(selTasks)">删除</button>
+        <button @click="selectedIds = new Set()" aria-label="取消选择"><ico name="X" :size="15"/></button>
+      </div>
+      <div v-if="pgPages>1" class="matrix-pager">
+        <button class="mt-btn" :disabled="pg.page<=1" @click="turnMatrix(-1)">上一页</button>
+        <span>[[ pg.page ]] / [[ pgPages ]]</span>
+        <button class="mt-btn" :disabled="pg.page>=pgPages" @click="turnMatrix(1)">下一页</button>
+      </div>
+    </div>
+    <div v-if="matrixView==='table'" class="matrix-table">
+      <div class="matrix-columns" aria-hidden="true">
+        <span></span><span>任务名称与来源</span><span>项目与批次</span><span>状态与评分</span><span>操作</span>
+      </div>
+      <article v-for="task in tasks" :key="task.id" class="matrix-row">
+        <input type="checkbox" :aria-label="'选择任务 #'+task.id" :checked="selectedIds.has(task.id)" @change="toggleSelect(task.id)">
+        <button class="matrix-title" :title="taskKindLine(task)" @click="openTaskDetail(task)">
+          <b>[[ taskTitle(task) ]]</b><small>#[[ task.id ]] · [[ taskSub(task) ]]</small>
+        </button>
+        <div class="matrix-origin"><span>[[ dashTaskProject(task) ]]</span><small>[[ relTime(task.created_at) ]] · 批次 #[[ task.batch_id ]]</small></div>
+        <span :class="['matrix-state',task.warning && !task.active ? 'matrix-review' : task.status]" :title="task.status==='failed'?humanError(task).title:task.stage">
+          <small v-if="task.warning && !task.active" class="matrix-review">需核对</small>
+          [[ task.status==='failed'?'失败':task.status==='pending'?'排队中':task.status==='running'?'进行中 '+task.progress+'%':task.active?'检查中':task.similarity_score!=null?scoreLabel(task)+' '+Number(task.similarity_score).toFixed(1)+'%':'已完成' ]]
+        </span>
+        <div class="v-buttons">
+          <button class="mt-btn" @click="openTaskDetail(task)">[[ task.status==='completed'?'预览':'详情' ]]</button>
+          <button v-if="task.zip_path" class="mt-icon" title="下载 ZIP" aria-label="下载 ZIP" @click="downloadZip(task)"><ico name="Download" :size="16"/></button>
+          <button v-if="canWrite && !task.active && task.status==='failed'" class="mt-btn" @click="rebuild(task)">重试</button>
+          <button v-if="canWrite && !task.active" class="mt-icon" @click="openTaskEdit([task])" title="编辑名称和所属项目" aria-label="编辑"><ico name="Pencil" :size="16"/></button>
+        </div>
+      </article>
+    </div>
+    <div v-else class="matrix-grid">
+      <div v-for="task in tasks" :key="task.id" class="fade-in panel rounded-xl p-4 flex flex-col gap-3 hover:border-white/[0.16]"
+        :class="{ 'task-hl': task.id === highlightTaskId }">
+
+        <!-- Header: 复选框 + 序号/域名/创建时间 + 状态徽章 + 评分胶囊 -->
+        <div class="flex items-start gap-2.5">
+          <input type="checkbox" :checked="selectedIds.has(task.id)"
+            @change="toggleSelect(task.id)"
+            class="mt-1 w-3.5 h-3.5 accent-indigo-500 cursor-pointer shrink-0" :aria-label="'选择任务 #' + task.id">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[14px] font-medium text-slate-100 truncate" :title="taskKindLine(task)">[[ taskTitle(task) ]]</span>
+            </div>
+            <div class="text-[12px] text-slate-500 truncate mt-0.5" :title="taskKindLine(task)"><span class="tnums">#[[ task.id ]] · [[ (task.created_at || '').replace('T',' ').slice(5, 16) ]]</span> · [[ taskSub(task) ]]</div>
+          </div>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <small v-if="task.warning && !task.active" class="matrix-review">需核对</small>
+            <span v-if="task.status==='completed' && task.similarity_score != null" class="tnums leading-none text-right" :title="scoreLabel(task) + ' ' + task.similarity_score + ' 分'"
+              >
+              <span class="text-base font-semibold tnums" :class="scoreTone(task.similarity_score)">[[ Number(task.similarity_score).toFixed(1) ]]</span><span class="score-unit">分</span>
+            </span>
+            <span v-else class="inline-flex items-center gap-1 text-[9px] font-medium px-2 py-0.5 rounded-full border"
+              :class="task.status==='completed' ? 'bg-emerald-500/10 text-emerald-300/90 border-emerald-500/25' : statusBadge(task.status)">
+              <span v-if="task.status==='running'" class="w-1 h-1 rounded-full bg-amber-400 "></span>[[ statusText(task.status) ]]
+            </span>
+          </div>
+        </div>
+
+        <!-- Body: macOS 浏览器视窗(16:10 固定高) -->
+        <div class="relative w-full h-[180px] rounded-lg overflow-hidden border border-white/[0.08] bg-slate-950 cursor-pointer group"
+          role="button" tabindex="0" :aria-label="'查看任务 '+taskTitle(task)" @keydown.enter.prevent="openTaskDetail(task)" @keydown.space.prevent="openTaskDetail(task)" @click="openTaskDetail(task)" title="点击进入任务详情">
+          <template v-if="task.status==='completed' && task.has_cloned_preview !== false && !thumbErrs.has(task.id)">
+            <img :src="thumbUrl(task)" @error="thumbFail(task.id)" loading="lazy" decoding="async"
+              class="w-full h-[180px] object-cover object-top" :alt="taskKind(task)==='image'?'生成图片':'页面截图'">
+          </template>
+          <div v-else-if="task.status==='running' && taskKind(task)==='image'" class="card-run cr-mini">
+            <div class="card-run-pct tnums">[[ task.progress ]]<small>%</small></div>
+            <div class="card-run-stage">[[ task.stage ]]</div>
+            <div class="cr-progress moving"><i :style="{width:task.progress+'%'}"></i></div>
+            <div v-if="task.stats?.creation?.plan" class="card-run-time">[[ canvasName(task.stats.creation.plan.size) ]] · [[ Object.keys(task.stats.creation.plan.guides).join(' / ') || '自由创作' ]]</div>
+          </div>
+          <live-code v-else-if="task.status==='running' && isGenTask(task)" :task-id="task.id" compact
+            :stage="task.stage || '准备中'" :pct="task.progress || 0"
+            :elapsed="liveById[task.id] ? fmtDur(liveById[task.id].elapsed_s) : ''"></live-code>
+          <div v-else-if="task.status==='running'" class="card-run">
+            <div class="card-run-pct tnums">[[ task.progress || 0 ]]<small>%</small></div>
+            <div class="card-run-stage">[[ stageText(task.stage) ]]</div>
+            <div class="run-steps"><span v-for="st in liveSteps(liveById[task.id] || task, isGenTask(task))" :key="st.name" :class="st.state"></span></div>
+            <div class="card-run-time" v-if="liveById[task.id]">[[ fmtDur(liveById[task.id].elapsed_s) ]]<template v-if="liveById[task.id].eta_s != null"> · [[ etaText(liveById[task.id].eta_s) ]]</template></div>
+          </div>
+          <div v-else-if="task.status==='pending'" class="card-run">
+            <div class="card-run-stage">排队中<template v-if="live.pending.findIndex(p => p.id === task.id) >= 0"> · 第 [[ live.pending.findIndex(p => p.id === task.id) + 1 ]] 位</template></div>
+          </div>
+          <div v-else class="h-[180px] flex flex-col items-center justify-center gap-1.5">
+            <i data-lucide="inbox" class="w-5 h-5 text-slate-700"></i>
+            <span class="text-[12px] text-slate-500 text-center px-4">[[ task.status==='failed' ? humanError(task).title : (task.status==='pending' ? '排队中' : '没有截图，点「预览」查看页面') ]]</span>
+          </div>
+          <div v-if="task.status==='completed'" class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-[12px] text-white opacity-0 group-hover:opacity-100 transition-opacity">查看详情</div>
+        </div>
+
+
+        <!-- 资产统计: 一行淡字 -->
+        <div v-if="taskKind(task) === 'clone' && ['completed','partial'].includes(task.status)" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-slate-500 tnums">
+          <span>CSS [[ task.stats.css || 0 ]]</span><span>JS [[ task.stats.js || 0 ]]</span><span>图片 [[ task.stats.img || 0 ]]</span><span>字体 [[ task.stats.fonts ?? task.stats.font ?? 0 ]]</span><span>接口 [[ task.stats.api || 0 ]]</span>
+          <span class="ml-auto">[[ task.stats.total_bytes_h || '0 B' ]]</span>
+        </div>
+        <div v-if="task.status==='failed' && task.error_msg" class="hidden"></div>
+
+        <!-- 交付形态产物: 安装包下载(与上方资产统计同一行式) -->
+        <div v-if="genArtifacts(task).length || genBuildGap(task)" class="flex flex-wrap items-center gap-1.5 text-[9.5px] font-mono">
+          <span class="text-slate-500 font-sans">安装包</span>
+          <a v-for="(a, i) in genArtifacts(task)" :key="'art' + i" :href="'/api/tasks/' + task.id + '/artifact/' + i"
+            :title="a.label + ' · ' + a.file"
+            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded whitespace-nowrap border border-white/[0.1] text-slate-300 hover:text-slate-100 hover:border-white/[0.2] transition-colors">
+            <i data-lucide="download" class="w-2.5 h-2.5"></i>[[ ({android: 'APK', darwin: 'macOS', win32: 'Windows', linux: 'Linux'})[a.platform] || a.label ]]
+            <span class="text-slate-500">[[ (a.bytes / 1048576).toFixed(0) ]]MB</span></a>
+          <span v-if="genBuildGap(task)" :title="genBuildGap(task)"
+            class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 font-sans">构建失败（悬停看原因）</span>
+        </div>
+
+        <!-- 失败: 一句人话原因 + 只保留「重试」 -->
+        <div v-if="task.status==='failed'" class="flex items-center gap-1.5 pt-0.5 border-t border-white/[0.05] mt-auto">
+          <button v-if="canWrite && !task.active" @click="rebuild(task)" class="flex items-center gap-1.5 px-3 h-8 rounded-lg text-[13px] font-medium text-slate-200 border border-white/[0.1] hover:border-white/[0.2] transition-colors">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>重试
+          </button>
+          <div class="flex-1"></div>
+          <button v-if="canWrite" @click="openTaskEdit([task])" title="编辑名称和所属项目" aria-label="编辑" class="icon-btn2"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+          <button v-if="canWrite && !task.active" @click="deleteTasks([task])" title="删除" aria-label="删除" class="icon-btn2 danger"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <!-- 排队中: 也能直接删 / 改 -->
+        <div v-else-if="task.status==='pending' && canWrite" class="flex items-center gap-1.5 pt-0.5 border-t border-white/[0.05] mt-auto">
+          <div class="flex-1"></div>
+          <button @click="openTaskEdit([task])" title="编辑名称和所属项目" aria-label="编辑" class="icon-btn2"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+          <button @click="deleteTasks([task])" title="取消并删除" aria-label="删除" class="icon-btn2 danger"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <!-- 操作栏: 运行中/排队中只看进度, 不摆灰掉的按钮 -->
+        <div v-else-if="['completed','partial'].includes(task.status)" class="flex items-center gap-1.5 pt-0.5 border-t border-white/[0.05] mt-auto">
+          <button @click="openPreview(task)" :disabled="task.status!=='completed'"
+            class="flex items-center gap-1.5 px-3 h-8 rounded-lg text-[13px] font-medium text-slate-200 border border-white/[0.1] hover:border-white/[0.2] hover:text-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>预览
+          </button>
+          <a v-if="taskKind(task)==='image'" class="mt-btn" :href="'/api/v4/generate/'+task.id+'/image?download=1'" download>下载 PNG</a>
+          <button v-else @click="downloadZip(task)" :disabled="!task.zip_path"
+            class="flex items-center gap-1.5 px-3 h-8 rounded-lg text-[13px] font-medium text-slate-200 border border-white/[0.1] hover:border-white/[0.2] hover:text-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>下载
+          </button>
+          <div class="flex-1"></div>
+          <button v-if="taskKind(task) === 'clone'" @click="openInspector(task)" title="查看抓到的资源与接口" aria-label="查看抓到的资源与接口" class="icon-btn2">
+            <i data-lucide="search-code" class="w-3.5 h-3.5"></i>
+          </button>
+          <button v-if="canWrite && !task.active" @click="rebuild(task)" :disabled="task.status==='running'" :title="taskKind(task) === 'clone' ? '重新克隆' : '重新生成'" :aria-label="taskKind(task) === 'clone' ? '重新克隆' : '重新生成'" class="icon-btn2">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+          <button v-if="canWrite" @click="openTaskEdit([task])" title="编辑名称和所属项目" aria-label="编辑" class="icon-btn2"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+          <button v-if="canWrite && !task.active" @click="deleteTasks([task])" title="删除" aria-label="删除" class="icon-btn2 danger"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+    </div>
+  </template>
+</section>

@@ -1,0 +1,89 @@
+<style>
+body{--sea:#164b54;--orange:#e3964d;display:grid;place-items:center;padding:16px;background:#f7f3de;color:var(--sea)}
+main{width:min(960px,100%);min-width:0}header{display:flex;align-items:center;justify-content:space-between;gap:14px}h1{font-size:clamp(30px,5vw,60px);letter-spacing:.04em}header p{margin-top:10px;font-size:15px}
+header svg{width:42%;max-height:155px}.status{display:flex;align-items:center;gap:26px;border-block:1px solid #8faaa0;margin:18px 0;padding:12px 0;font-weight:550}
+.status strong{font-size:24px;margin-right:4px}.action{background:var(--sea);color:#fffbe7;padding:10px 25px;border-radius:40px;font-weight:650}.action:hover{background:#0b6866}
+#start{margin-left:auto}.board{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2vw,20px)}
+.card{height:clamp(125px,26vh,237px);border-radius:18px;perspective:850px;position:relative}
+.card:focus-visible{outline:3px solid #be522d;outline-offset:4px}.card:not(:disabled):hover{transform:translateY(-3px)}
+.inside{position:absolute;inset:0;transition:transform .32s ease;transform-style:preserve-3d}
+.up .inside{transform:rotateY(180deg)}
+.face,.back{display:grid;place-items:center;position:absolute;inset:0;backface-visibility:hidden;border-radius:17px}
+.back{background:#225c61;box-shadow:0 4px 0 #113d43;color:#f7de9f;overflow:hidden}
+.back:before{position:absolute;content:'';inset:8px;border:1.5px solid #e5cc95;border-radius:11px;pointer-events:none}
+.back svg{width:68%;height:72%}
+.face{background:#fffcf0;box-shadow:inset 0 0 0 2px #39686b,0 3px #b9c7b7;transform:rotateY(180deg)}
+.face svg{width:80%;height:80%}.matched .face{background:#d5ebd9;box-shadow:inset 0 0 0 2px #739e8a}
+.matched .face:after{content:'✓';position:absolute;right:7px;top:7px;background:#246d57;border-radius:50%;color:white;width:22px;height:22px;font-size:14px}
+footer{display:flex;justify-content:space-between;margin-top:18px;font-size:14px;color:#47706c}
+dialog{text-align:center;border-radius:24px;background:#fffbed;width:375px;padding:35px}dialog h2{font-size:34px}dialog p{margin:16px auto 26px}dialog svg{width:104px;margin:0 auto 12px}
+@media(max-width:640px){main{max-width:420px}body{padding:12px 18px}header p{font-size:13px;max-width:17em;margin-top:4px}header svg{width:32%}.board{grid-template-columns:repeat(2,1fr);gap:12px}.card{height:clamp(85px,calc((100svh - 292px)/4),146px)}.status{gap:14px;font-size:14px;margin:12px 0;padding:8px 0}.status strong{font-size:20px}.action{padding:9px 16px}.back:before{inset:6px}footer{font-size:13px}footer small{display:none}}
+.back svg{width:58%;height:62%}
+.matched .face{box-shadow:inset 0 0 0 3px #c2944a,0 4px 0 #c5b685}
+.card.matched{animation:catch .54s cubic-bezier(.2,.7,.25,1)}
+@keyframes catch{50%{translate:0 -5px}}
+@media(prefers-reduced-motion:no-preference){header svg path:last-child{animation:tide 4.2s ease-in-out infinite alternate}}
+@keyframes tide{from{translate:-10px 1px}to{translate:13px -2px}}
+</style>
+<main><header><div><h1 data-copy="title"></h1><p data-copy="subtitle"></p></div>
+<svg viewBox="0 0 350 134" role="img" aria-label="海上的日落和灯塔"><circle cx="163" cy="70" r="54" fill="#eea363"/>
+<path d="M2 107q56-46 99-18q22-34 70 10q66-22 114-3V114H2Z" fill="#86ada0"/><path d="M2 104Q80 82 168 106T346 98V131H2Z" fill="#236368"/>
+<path d="M253 34L243 111H299L288 34Z" fill="#fff9dc" stroke="currentColor" stroke-width="3"/>
+<path d="M250 55L290 44L292 61L248 72ZM247 84L294 72L296 88L245 101Z" fill="#c45438"/>
+<path d="M239 36H300M247 15L270 3L294 15ZM254 16V35M287 16V35" fill="currentColor" stroke="currentColor" stroke-width="4"/>
+<path d="M255 17H285V34H255Z" fill="#ffc34d"/><path d="M219 117Q249 92 283 101L343 120" fill="#184450"/>
+<path d="M42 36Q52 31 63 42Q67 31 81 27M97 48Q103 47 109 53Q114 44 121 43" fill="none" stroke="currentColor" stroke-width="3"/>
+<path d="M38 112h52m41 7h66m-34-8h33m64 12h39" fill="none" stroke="#c3e0c4" stroke-width="3" stroke-linecap="round"/>
+</svg></header>
+<div class="status"><span><strong data-studio="moves">0</strong>步</span><span id="pairs">0 / 4 对</span><button id="start" data-studio="start" class="action">开始游戏</button></div>
+<section class="board" aria-label="配对卡片"></section>
+<footer><span id="hint" role="status">准备好后，点击开始</span><small>方向键移动　回车翻牌　R 重开</small></footer></main>
+<dialog data-studio="finish" aria-label="配对成绩"><h2>全部配对！</h2><p></p><button class="action" data-studio="replay">再来一局</button></dialog>
+<script>
+bind();
+const art={
+ shell:['贝壳','M43 86Q21 68 10 49Q4 34 17 32Q17 18 33 20Q39 9 50 14Q61 9 67 20Q83 18 83 32Q96 34 90 49Q79 68 57 86H43ZM17 32L43 74M33 20L47 72M50 14V72M67 20L53 72M83 32L57 74M38 81Q50 74 62 81'],
+ boat:['帆船','M9 67H91L77 81H25ZM49 65V11L15 58H49M57 18Q85 34 83 58H57ZM49 12H71L61 18H50M10 90Q18 83 27 90T45 90T63 90T81 90'],
+ star:['海星','M47 13Q50 3 54 13L63 38 90 38Q100 39 92 46L70 62 78 87Q80 96 71 90L50 74 28 90Q19 96 23 85L30 62 8 45Q0 38 12 38H38ZM50 26V51M27 46L50 54 72 46M50 54L35 75M50 54L65 75'],
+ fish:['小鱼','M8 51Q35 11 74 44L91 29 87 51 91 72 74 57Q37 90 8 51ZM34 32Q51 50 34 69M32 32L50 19 62 37M47 67L63 77 61 63M48 42Q58 48 48 54M58 45Q68 51 58 57M24 47a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+ wave:['海浪','M7 68Q24 65 34 39T79 31Q52 27 64 50T94 66M7 79Q18 69 29 79T51 79T73 79T95 79M37 61Q42 41 52 40'],
+ moon:['月亮','M53 9Q6 12 11 58T90 70Q37 70 53 9ZM76 12L79 24 90 27 79 30 76 41 73 30 62 27 73 24Z']
+};
+const icon=(path,color='currentColor')=>'<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="'+color+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>';
+const cover=icon('M50 30V68M34 39H66M44 24a6 6 0 1 0 12 0a6 6 0 1 0-12 0M22 47L26 60 36 50M26 56Q50 87 74 56M64 50L74 60 78 47M21 78Q28 71 35 78T49 78T63 78T77 78');
+let cards=[],first=null,locked=false,moves=0,pairs=0,wait=0,active=false;
+function update(){$('strong').textContent=moves;$('#pairs').textContent=pairs+' / '+D.items.length+' 对'}
+function deal(begin){
+ clearTimeout(wait);$('dialog').close();active=begin;first=null;locked=false;moves=0;pairs=0;update();
+ let deck=[...D.items,...D.items];for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ cards=deck.map((key,i)=>{
+  const card=button(null,()=>turn(card),'card','card');card.disabled=!active;card.dataset.pair=key;card.setAttribute('aria-label','第 '+(i+1)+' 张牌');
+  card.innerHTML='<span class="inside"><span class="back">'+cover+'</span><span class="face">'+icon(art[key][1])+'</span></span>';
+  card.onkeydown=e=>{
+   const columns=matchMedia('(max-width:640px)').matches?2:4;
+   const k={ArrowLeft:-1,ArrowRight:1,ArrowDown:columns,ArrowUp:-columns}[e.key];
+   if(k){e.preventDefault();cards[(i+k+cards.length)%cards.length].focus()}
+  };return card
+ });
+ $('.board').replaceChildren(...cards);
+ if(active){$('#start').textContent='重新开始';$('#hint').textContent='请翻开第一张牌'}
+}
+function turn(card){
+ if(!active||locked||card.classList.contains('up'))return;
+ card.classList.add('up');card.setAttribute('aria-label',art[card.dataset.pair][0]);
+ if(!first){first=card;$('#hint').textContent='再翻一张';return}
+ const a=first;first=null;moves++;
+ if(a.dataset.pair===card.dataset.pair){
+  pairs++;[a,card].forEach(c=>c.classList.add('matched'));$('#hint').textContent='配对成功！';update();
+  if(pairs===D.items.length){
+   active=false;wait=setTimeout(()=>{$('dialog p').textContent='共用 '+moves+' 步，找到了全部 '+pairs+' 对。';$('dialog').showModal()},400)
+  }
+ }else{
+  locked=true;$('#hint').textContent='再试一次';update();
+  wait=setTimeout(()=>{for(const c of [a,card]){c.classList.remove('up');c.setAttribute('aria-label','第 '+(cards.indexOf(c)+1)+' 张牌')}locked=false;if(document.activeElement===card)a.focus({preventScroll:true})},830)
+ }
+}
+$('#start').onclick=$('dialog button').onclick=()=>deal(true);
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r'&&!e.metaKey&&!e.ctrlKey&&!e.altKey)deal(true)});
+deal(false)
+</script>

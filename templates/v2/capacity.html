@@ -1,0 +1,22 @@
+<section v-if="cfgActive==='cfg-plans'" id="cfg-plans" class="cfg-plan">
+  <header class="matrix-head">
+    <h3>工作区配额</h3>
+    <button class="mt-btn" @click="loadPlans" :disabled="quota.loading || !!quota.saving">刷新</button>
+  </header>
+  <p>管理所有工作区的使用上限。更改只影响后续操作，已创建的任务会保留。</p>
+  <p v-if="quota.error" role="alert" class="matrix-state failed">[[ quota.error ]]</p>
+  <p v-else-if="quota.loading" role="status">正在读取配额…</p>
+  <article v-else v-for="ws in quota.spaces" :key="ws.id" class="cfg-quota">
+    <div>
+      <b>[[ ws.name ]]</b> <span v-if="workspace.id===ws.id" class="matrix-state completed">当前工作区</span>
+      <p>[[ ws.members ]] 名成员 · 本月已创建 [[ ws.clones_month ]] 个任务</p>
+    </div>
+    <label>套餐
+      <select class="mt-select" :aria-label="ws.name+'套餐'" v-model="ws.next" :disabled="!!quota.saving">
+        <option v-for="(plan,id) in quota.plans" :value="id" :key="id">[[ plan.label ]]</option>
+      </select>
+    </label>
+    <button class="mt-btn" :disabled="ws.next===ws.plan || !!quota.saving" @click="changePlan(ws)">[[ quota.saving===ws.id?'保存中…':'保存更改' ]]</button>
+    <p v-if="quota.plans[ws.next]" class="cfg-quota-note">每月任务 [[ quota.plans[ws.next].clones_month ?? '不限' ]] · 并发 [[ quota.plans[ws.next].concurrent ?? '不限' ]] · 部署 [[ quota.plans[ws.next].deploys ?? '不限' ]] · 成员 [[ quota.plans[ws.next].members ?? '不限' ]]</p>
+  </article>
+</section>

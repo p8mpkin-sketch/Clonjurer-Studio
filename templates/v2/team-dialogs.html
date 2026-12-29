@@ -1,0 +1,248 @@
+<!-- 单价表 -->
+<div v-if="llm.priceEdit" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50" @click.self="llm.priceEdit = null">
+  <form class="mt-modal wide" role="dialog" aria-modal="true" aria-labelledby="llm-p-title" @submit.prevent="saveLlmPricing()">
+    <h3 id="llm-p-title">模型单价表</h3>
+    <p>按模型名前缀匹配（不区分大小写，取最长匹配）。单位：每百万 token。内置的是参考价，以供应商账单为准。<template v-if="!llm.priceEdit.canEdit">只有平台管理员可以修改。</template></p>
+    <div class="llm-price-grid">
+      <label for="llm-cur">货币符号</label>
+      <input id="llm-cur" v-model="llm.priceEdit.currency" maxlength="4" class="mt-input llm-cur" :disabled="!llm.priceEdit.canEdit">
+    </div>
+    <div class="llm-price-head"><span>模型名前缀</span><span>输入单价</span><span>输出单价</span><span></span></div>
+    <div v-for="(row, i) in llm.priceEdit.prices" :key="i" class="llm-price-row">
+      <input v-model="row.match" class="mt-input" placeholder="如 deepseek" :aria-label="'第 ' + (i + 1) + ' 行模型名前缀'" :disabled="!llm.priceEdit.canEdit">
+      <input v-model.number="row.input" type="number" min="0" step="0.01" class="mt-input tnums" :aria-label="'第 ' + (i + 1) + ' 行输入单价'" :disabled="!llm.priceEdit.canEdit">
+      <input v-model.number="row.output" type="number" min="0" step="0.01" class="mt-input tnums" :aria-label="'第 ' + (i + 1) + ' 行输出单价'" :disabled="!llm.priceEdit.canEdit">
+      <button v-if="llm.priceEdit.canEdit" type="button" class="mt-icon danger" title="删除这一行" aria-label="删除这一行" @click="llm.priceEdit.prices.splice(i, 1)"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <button v-if="llm.priceEdit.canEdit" type="button" class="dash-link" style="align-self:flex-start" @click="llm.priceEdit.prices.push({ match: '', input: 0, output: 0 })">＋ 添加一行</button>
+    <label v-if="llm.priceEdit.canEdit" class="iam-check llm-recompute"><input type="checkbox" v-model="llm.priceEdit.recompute">按新单价重算全部历史费用（不勾选时，已有的估算保持不变，只给未定价的旧调用补上费用）</label>
+    <div v-if="llm.priceEdit.error" class="ui-hint lk-err" role="alert">[[ llm.priceEdit.error ]]</div>
+    <div class="flex justify-end gap-2 mt-2">
+      <button type="button" class="mt-btn" @click="llm.priceEdit = null">[[ llm.priceEdit.canEdit ? '取消' : '关闭' ]]</button>
+      <button v-if="llm.priceEdit.canEdit" type="submit" class="mt-btn primary" :disabled="llm.priceEdit.busy">保存</button>
+    </div>
+  </form>
+</div>
+
+<!-- 月度预算 -->
+<div v-if="llm.budgetEdit" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50" @click.self="llm.budgetEdit = null">
+  <form class="mt-modal" role="dialog" aria-modal="true" aria-labelledby="llm-b-title" @submit.prevent="saveLlmBudget()">
+    <h3 id="llm-b-title">月度预算</h3>
+    <p>本工作区每月 1 日起的估算费用到提醒线、超出预算时各提醒一次（日志与日志审计里都能看到）。只做提醒，不会拦截调用。</p>
+    <label for="llm-b-amt">每月预算（[[ llmCur ]]）<span class="rd-hint">填 0 表示不设</span></label>
+    <input id="llm-b-amt" v-model.number="llm.budgetEdit.monthly" type="number" min="0" step="1" class="mt-input tnums">
+    <label for="llm-b-pct">提醒线（%）</label>
+    <input id="llm-b-pct" v-model.number="llm.budgetEdit.alert_pct" type="number" min="10" max="100" step="5" class="mt-input tnums">
+    <div v-if="llm.budgetEdit.error" class="ui-hint lk-err" role="alert">[[ llm.budgetEdit.error ]]</div>
+    <div class="flex justify-end gap-2 mt-2">
+      <button type="button" class="mt-btn" @click="llm.budgetEdit = null">取消</button>
+      <button type="submit" class="mt-btn primary" :disabled="llm.budgetEdit.busy">保存</button>
+    </div>
+  </form>
+</div>
+
+<!-- 项目消耗(右侧抽屉) -->
+<div v-if="llm.proj" class="fixed inset-0 z-[70] bg-black/50" @click.self="llm.proj = null">
+  <aside class="iam-drawer" role="dialog" aria-modal="true" aria-labelledby="llm-pj-title">
+    <div class="iam-d-head">
+      <div class="min-w-0 flex-1">
+        <h3 id="llm-pj-title" class="truncate">「[[ llm.proj.name ]]」的模型消耗</h3>
+        <div class="iam-sub">近 [[ llm.proj.d ? llm.proj.d.days : 30 ]] 天 · 费用按单价表估算</div>
+      </div>
+      <button type="button" class="mt-icon" title="关闭" aria-label="关闭" @click="llm.proj = null"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="iam-d-body custom-scroll">
+      <template v-if="llm.proj.d">
+        <div class="ui-seg" style="align-self:flex-start" role="group" aria-label="时间范围">
+          <button v-for="d in [7, 30, 90]" :key="d" type="button" :aria-pressed="llm.proj.d.days===d ? 'true' : 'false'" @click="loadProjLlm(llm.proj.id, d)">[[ d ]] 天</button>
+        </div>
+        <dl class="iam-kv">
+          <div><dt>估算费用</dt><dd class="tnums">[[ llmMoney(llm.proj.d.totals.cost) ]] <span class="iam-sub">· [[ llmDelta(llm.proj.d.totals.cost, llm.proj.d.previous.cost) ]]</span></dd></div>
+          <div><dt>Token</dt><dd class="tnums">[[ fmtTokens(llm.proj.d.totals.tokens) ]]（输入 [[ fmtTokens(llm.proj.d.totals.tokens_in) ]] · 输出 [[ fmtTokens(llm.proj.d.totals.tokens_out) ]]）</dd></div>
+          <div><dt>调用</dt><dd class="tnums">[[ llm.proj.d.totals.calls ]] 次 · [[ llm.proj.d.totals.tasks ]] 个任务</dd></div>
+        </dl>
+        <svg class="llm-mini" viewBox="0 0 100 32" preserveAspectRatio="none" role="img" :aria-label="'每日' + (llmProjSeries.base === 'cost' ? '费用' : 'token')"><rect v-for="b in llmProjSeries.bars" :key="b.x" :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="0.6"><title>[[ b.title ]]</title></rect></svg>
+        <h4 class="iam-d-h">按模型</h4>
+        <ol class="llm-share">
+          <li v-for="r in llm.proj.d.by_model" :key="r.key">
+            <div class="llm-share-row"><span class="llm-share-name truncate">[[ r.label ]]</span><b class="tnums">[[ r.unpriced && !r.cost ? '未定价' : llmMoney(r.cost) ]]</b></div>
+            <div class="llm-share-meta tnums">[[ fmtTokens(r.tokens) ]] token · [[ r.calls ]] 次<template v-if="r.unpriced && r.cost"> · 含未定价调用</template></div>
+          </li>
+          <li v-if="!llm.proj.d.by_model.length" class="llm-empty">这段时间没有模型调用</li>
+        </ol>
+        <h4 v-if="llm.proj.d.by_kind.length" class="iam-d-h">按功能</h4>
+        <ol class="iam-tl">
+          <li v-for="r in llm.proj.d.by_kind" :key="r.key"><span class="iam-tl-detail">[[ r.label ]]</span><span class="iam-tl-meta tnums">[[ llmMoney(r.cost) ]] · [[ fmtTokens(r.tokens) ]]</span></li>
+        </ol>
+        <h4 v-if="llm.proj.d.top_tasks.length" class="iam-d-h">消耗最多的任务</h4>
+        <ol class="iam-tl">
+          <li v-for="r in llm.proj.d.top_tasks" :key="r.key"><button type="button" class="iam-tl-detail text-left dash-link" @click="llm.proj = null; openTaskById(r.key)">#[[ r.key ]] [[ r.label ]]</button><span class="iam-tl-meta tnums">[[ llmMoney(r.cost) ]]</span></li>
+        </ol>
+      </template>
+      <div v-else class="pg-empty">加载中…</div>
+    </div>
+  </aside>
+</div>
+
+<!-- 成员详情(右侧抽屉) -->
+<div v-if="iam.detail" class="fixed inset-0 z-[70] bg-black/50" @click.self="iam.detail = null">
+  <aside class="iam-drawer" role="dialog" aria-modal="true" aria-labelledby="iam-d-title">
+    <div class="iam-d-head">
+      <span class="av lg" :class="avTone(iam.detail.user.display_name || iam.detail.user.username)">[[ (iam.detail.user.display_name || iam.detail.user.username).slice(0, 1) ]]</span>
+      <div class="min-w-0 flex-1">
+        <h3 id="iam-d-title" class="truncate">[[ iam.detail.user.display_name || iam.detail.user.username ]]</h3>
+        <div class="iam-sub">@[[ iam.detail.user.username ]] · [[ roleText(iam.detail.user.role) ]]<span v-if="iam.detail.user.platform_admin" class="iam-tag">平台管理员</span></div>
+      </div>
+      <button type="button" class="mt-icon" title="关闭" aria-label="关闭" @click="iam.detail = null"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="iam-d-body custom-scroll">
+      <dl class="iam-kv">
+        <div><dt>状态</dt><dd><span class="dp-state" :class="iamStateClass(iam.detail.user.status)"><span class="dot"></span>[[ iamStatusText(iam.detail.user.status) ]]</span><template v-if="iam.detail.user.status==='locked'"><span class="iam-sub">，[[ localTime(iam.detail.user.locked_until) ]] 自动解锁</span></template></dd></div>
+        <div><dt>加入时间</dt><dd class="tnums">[[ localTime(iam.detail.user.created_at) ]]<template v-if="iam.detail.user.invited_by"> · 由 @[[ iam.detail.user.invited_by ]] 邀请</template></dd></div>
+        <div><dt>最近登录</dt><dd class="tnums">[[ iam.detail.user.last_login_at ? localTime(iam.detail.user.last_login_at) : '从未登录' ]]<template v-if="iam.detail.user.last_login_ip"> · [[ iam.detail.user.last_login_ip ]]</template></dd></div>
+        <div><dt>近 30 天操作</dt><dd class="tnums">[[ iam.detail.user.actions_30d ]] 次<template v-if="iam.detail.user.failed_logins"> · 当前连续输错密码 [[ iam.detail.user.failed_logins ]] 次</template></dd></div>
+        <div><dt>所在工作区</dt><dd class="tnums">[[ iam.detail.user.workspace_count ]] 个</dd></div>
+        <div><dt>近 30 天模型消耗</dt><dd class="tnums"><template v-if="iam.detailLlm && iam.detailLlm.totals.calls">[[ llmMoney(iam.detailLlm.totals.cost) ]] · [[ fmtTokens(iam.detailLlm.totals.tokens) ]] token · [[ iam.detailLlm.totals.calls ]] 次
+          <span v-if="iam.detailLlm.by_model.length" class="iam-sub llm-d-models">[[ iam.detailLlm.by_model.slice(0, 3).map(r => r.label + ' ' + llmMoney(r.cost)).join('，') ]]</span></template><template v-else>—</template></dd></div>
+      </dl>
+      <div v-if="canManageMember(iam.detail.user)" class="iam-d-acts">
+        <button type="button" class="mt-btn" @click="openIamEdit(iam.detail.user)"><i data-lucide="pencil" class="w-4 h-4"></i>编辑</button>
+        <button v-if="iam.detail.user.status==='locked'" type="button" class="mt-btn" @click="iamAction(iam.detail.user, 'unlock')"><i data-lucide="unlock" class="w-4 h-4"></i>解锁</button>
+        <template v-if="iam.me.platform_admin && !isMe(iam.detail.user)">
+          <button type="button" class="mt-btn" @click="iamAction(iam.detail.user, 'logout')"><i data-lucide="log-out" class="w-4 h-4"></i>强制下线</button>
+          <button v-if="iam.detail.user.status==='disabled'" type="button" class="mt-btn" @click="iamAction(iam.detail.user, 'enable')">启用账号</button>
+          <button v-else type="button" class="mt-btn" @click="iamAction(iam.detail.user, 'disable')">停用账号</button>
+        </template>
+        <button v-if="!isMe(iam.detail.user)" type="button" class="mt-btn danger" @click="deleteUser(iam.detail.user)">移出工作区</button>
+      </div>
+      <h4 class="iam-d-h">登录记录</h4>
+      <ol class="iam-tl">
+        <li v-for="e in iam.detail.logins" :key="e.id" :class="e.failed ? 'bad' : ''">
+          <span class="au-badge" :class="auditTone(e)">[[ e.label ]]</span>
+          <span class="iam-tl-meta tnums">[[ localTime(e.created_at) ]] · [[ e.ip ]]</span>
+        </li>
+        <li v-if="!iam.detail.logins.length" class="iam-tl-empty">还没有登录记录</li>
+      </ol>
+      <h4 class="iam-d-h">最近操作<button v-if="iam.detail.activity.length" type="button" class="dash-link" @click="auditForUser(iam.detail.user.username)">全部记录</button></h4>
+      <ol class="iam-tl">
+        <li v-for="e in iam.detail.activity" :key="e.id">
+          <span class="au-badge" :class="auditTone(e)">[[ e.label ]]</span>
+          <span class="iam-tl-detail">[[ e.detail ]]</span>
+          <span class="iam-tl-meta tnums">[[ localTime(e.created_at) ]]</span>
+        </li>
+        <li v-if="!iam.detail.activity.length" class="iam-tl-empty">在本工作区还没有操作</li>
+      </ol>
+    </div>
+  </aside>
+</div>
+
+<!-- 编辑成员 -->
+<div v-if="iam.edit" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50" @click.self="iam.edit = null">
+  <form class="mt-modal" role="dialog" aria-modal="true" aria-labelledby="iam-e-title" @submit.prevent="saveIamEdit()">
+    <h3 id="iam-e-title">编辑「[[ iam.edit.display_name0 || iam.edit.username ]]」</h3>
+    <p>@[[ iam.edit.username ]] · 只修改填写或改动过的项</p>
+    <label for="iam-e-role">本工作区角色</label>
+    <select id="iam-e-role" v-model="iam.edit.role" class="mt-select" :disabled="isMe(iam.edit) || (iam.edit.role0==='owner' && workspace.role!=='owner')">
+      <option v-if="workspace.role==='owner' || iam.edit.role0==='owner'" value="owner">所有者</option>
+      <option value="admin">管理员</option><option value="operator">成员</option><option value="viewer">只读</option>
+    </select>
+    <template v-if="iam.me.platform_admin || isMe(iam.edit)">
+      <label for="iam-e-name">显示名</label>
+      <input id="iam-e-name" v-model="iam.edit.display_name" maxlength="60" class="mt-input">
+      <label for="iam-e-pw">[[ isMe(iam.edit) ? '修改密码' : '重置密码' ]]<span class="rd-hint">留空表示不修改 · 至少 8 位</span></label>
+      <input id="iam-e-pw" v-model="iam.edit.password" type="password" autocomplete="new-password" class="mt-input" :placeholder="isMe(iam.edit) ? '新密码' : '新密码，保存后对方所有设备下线'">
+    </template>
+    <div v-else class="ui-hint">改显示名和重置密码需要平台管理员。</div>
+    <div v-if="iam.edit.error" class="ui-hint lk-err" role="alert">[[ iam.edit.error ]]</div>
+    <div class="flex justify-end gap-2 mt-2">
+      <button type="button" class="mt-btn" @click="iam.edit = null">取消</button>
+      <button type="submit" class="mt-btn primary" :disabled="iam.edit.busy">[[ iam.edit.busy ? '保存中…' : '保存' ]]</button>
+    </div>
+  </form>
+</div>
+
+<!-- 审计记录详情 -->
+<div v-if="audit.entry" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="audit.entry = null">
+  <div class="mt-modal wide" role="dialog" aria-modal="true" aria-labelledby="au-e-title">
+    <div class="flex items-center gap-3">
+      <h3 id="au-e-title" class="flex-1 truncate">[[ audit.entry.label ]]</h3>
+      <button type="button" class="mt-icon" title="关闭" aria-label="关闭" @click="audit.entry = null"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <dl class="iam-kv">
+      <div><dt>时间</dt><dd class="tnums">[[ localTime(audit.entry.created_at) ]]<span class="iam-sub">（UTC [[ audit.entry.created_at ]]）</span></dd></div>
+      <div><dt>成员</dt><dd>@[[ audit.entry.username ]]</dd></div>
+      <div><dt>分类 / 动作码</dt><dd>[[ audit.entry.category_label ]] · <span class="font-mono">[[ audit.entry.action ]]</span><span v-if="audit.entry.sensitive" class="iam-tag">敏感</span><span v-if="audit.entry.failed" class="iam-tag bad">失败</span></dd></div>
+      <div><dt>来源 IP</dt><dd class="tnums">[[ audit.entry.ip || '—' ]]</dd></div>
+      <div><dt>详情</dt><dd class="au-full">[[ audit.entry.detail || '—' ]]</dd></div>
+    </dl>
+    <h4 class="iam-d-h">同一成员前后的操作</h4>
+    <ol class="iam-tl">
+      <li v-for="c in audit.context" :key="c.id" :class="c.id === audit.entry.id ? 'cur' : ''">
+        <span class="au-badge" :class="auditTone(c)">[[ c.label ]]</span>
+        <span class="iam-tl-detail">[[ c.detail ]]</span>
+        <span class="iam-tl-meta tnums">[[ localTime(c.created_at) ]]</span>
+      </li>
+    </ol>
+    <div class="flex justify-end gap-2 mt-2">
+      <button type="button" class="mt-btn" @click="auditForUser(audit.entry.username); audit.entry = null">只看这位成员</button>
+      <button v-if="audit.entry.ip" type="button" class="mt-btn" @click="auditPreset({ ip: audit.entry.ip }); audit.entry = null">只看这个 IP</button>
+    </div>
+  </div>
+</div>
+
+<!-- 团队弹窗: 新建工作区 / 邀请成员 / 直接创建账号(放在各视图之外, 工作区菜单在任何页面都能打开) -->
+    <div v-if="wsCreate.open" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50" @click.self="workspace.id && (wsCreate.open=false)">
+      <form class="mt-modal" @submit.prevent="createWorkspace()">
+        <h3>[[ workspace.id ? '新建工作区' : '创建你的第一个工作区' ]]</h3>
+        <p>每个工作区有独立的项目、成员和用量，适合按团队或客户分开。</p>
+        <label for="ws-new-name">名称</label>
+        <input id="ws-new-name" v-model="wsCreate.name" maxlength="40" placeholder="例如：星桥设计" class="mt-input" autofocus>
+        <div v-if="wsCreate.error" class="text-[12px] text-rose-400">[[ wsCreate.error ]]</div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button v-if="workspace.id" type="button" class="mt-btn" @click="wsCreate.open=false">取消</button>
+          <button type="submit" class="mt-btn primary" :disabled="wsCreate.busy || wsCreate.name.trim().length < 2">[[ wsCreate.busy ? '创建中…' : '创建' ]]</button>
+        </div>
+      </form>
+    </div>
+    <div v-if="inviteModal.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="inviteModal.open=false">
+      <div class="mt-modal">
+        <h3>邀请成员加入「[[ workspace.name ]]」</h3>
+        <p>生成一个链接发给同事，对方打开后创建账号或登录即可加入。</p>
+        <label>加入后的角色</label>
+        <div class="ui-seg w-full" role="group" aria-label="角色">
+          <button v-for="r in ['viewer','operator','admin']" :key="r" type="button" class="flex-1" :aria-pressed="inviteModal.role===r ? 'true' : 'false'" @click="inviteModal.role=r; inviteModal.url=''">[[ roleText(r) ]]</button>
+        </div>
+        <label>有效期与次数</label>
+        <div class="flex gap-2">
+          <select v-model.number="inviteModal.days" class="mt-select flex-1" aria-label="有效期"><option :value="1">1 天</option><option :value="7">7 天</option><option :value="30">30 天</option></select>
+          <select v-model.number="inviteModal.max_uses" class="mt-select flex-1" aria-label="可用次数"><option :value="1">仅 1 人</option><option :value="10">最多 10 人</option><option :value="50">最多 50 人</option></select>
+        </div>
+        <div v-if="inviteModal.url" class="mt-link"><input :value="inviteModal.url" readonly @focus="$event.target.select()" aria-label="邀请链接"><button type="button" class="mt-btn primary" @click="copyText(inviteModal.url)">复制</button></div>
+        <div v-if="inviteModal.error" class="text-[12px] text-rose-400">[[ inviteModal.error ]]</div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="mt-btn" @click="inviteModal.open=false">[[ inviteModal.url ? '完成' : '取消' ]]</button>
+          <button v-if="!inviteModal.url" type="button" class="mt-btn primary" :disabled="inviteModal.busy" @click="createInvite()">[[ inviteModal.busy ? '生成中…' : '生成邀请链接' ]]</button>
+        </div>
+      </div>
+    </div>
+    <div v-if="userModal.open" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50" @click.self="userModal.open=false">
+      <form class="mt-modal" role="dialog" aria-modal="true" aria-labelledby="um-title" @submit.prevent="saveUser()">
+        <h3 id="um-title">直接创建账号</h3>
+        <p>适合内网或私有化部署。对外的团队更推荐用邀请链接，让对方自己设密码。</p>
+        <label for="um-name">用户名</label>
+        <input id="um-name" v-model="userModal.username" class="mt-input font-mono" spellcheck="false" autocomplete="off" placeholder="2~32 位字母、数字或 ._-" required>
+        <label for="um-display">显示名（可选）</label>
+        <input id="um-display" v-model="userModal.display_name" maxlength="60" class="mt-input">
+        <label for="um-pw">初始密码<span class="rd-hint">至少 8 位，请通过安全渠道告诉对方</span></label>
+        <input id="um-pw" v-model="userModal.password" type="text" class="mt-input font-mono" spellcheck="false" autocomplete="off">
+        <label>本工作区角色</label>
+        <div class="ui-seg w-full" role="group" aria-label="角色">
+          <button v-for="r in ['viewer','operator','admin']" :key="r" type="button" class="flex-1" :aria-pressed="userModal.role===r ? 'true' : 'false'" @click="userModal.role=r">[[ roleText(r) ]]</button>
+        </div>
+        <div v-if="userModal.error" class="ui-hint lk-err" role="alert">[[ userModal.error ]]</div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="mt-btn" @click="userModal.open=false">取消</button>
+          <button type="submit" class="mt-btn primary" :disabled="userModal.busy">[[ userModal.busy ? '创建中…' : '创建账号' ]]</button>
+        </div>
+      </form>
+    </div>

@@ -1,0 +1,35 @@
+<div v-if="deployModal.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="deployModal.open=false">
+  <form class="mt-modal wide" @submit.prevent="submitDeploy()">
+    <h3>部署一个克隆站</h3>
+    <div class="relative">
+      <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+      <input v-model="deployModal.q" class="mt-input pl-8" placeholder="搜索域名或 #编号" aria-label="搜索已完成的克隆">
+    </div>
+    <div class="pick-list">
+      <button v-for="t in deployCandidates" :key="t.id" type="button" class="pick" :class="deployModal.task_id===t.id ? 'on' : ''" @click="deployModal.task_id=t.id">
+        <img v-if="!thumbErrs.has(t.id)" :src="thumbUrl(t)" @error="thumbFail(t.id)" alt="" loading="lazy"><span v-else class="pick-ph"></span>
+        <span class="flex-1 min-w-0 text-left"><b class="block truncate">[[ t.domain ]]</b><small>#[[ t.id ]] · 还原度 [[ t.similarity_score != null ? Number(t.similarity_score).toFixed(1) : '—' ]]</small></span>
+        <i v-if="deployModal.task_id===t.id" data-lucide="check" class="w-4 h-4"></i>
+      </button>
+      <div v-if="!deployCandidates.length" class="pg-empty">没有可部署的克隆（已完成且尚未部署）</div>
+    </div>
+    <div class="flex gap-2">
+      <div class="flex-1 flex flex-col gap-1"><label>运行方式</label>
+        <select v-model="deployModal.mode" class="mt-select">
+          <option value="">自动（[[ modeText(dockerMeta.default_mode) ]]）</option>
+          <option value="process">部署在本机</option>
+          <option value="fast" :disabled="!docker.available">Docker 极速</option>
+          <option value="image" :disabled="!docker.available">Docker 镜像</option>
+        </select></div>
+      <div class="flex-1 flex flex-col gap-1"><label>自动下线</label>
+        <select v-model.number="deployModal.ttl_hours" class="mt-select"><option :value="1">1 小时后</option><option :value="24">24 小时后</option><option :value="168">7 天后</option><option :value="0">不自动下线</option></select></div>
+      <div class="flex-1 flex flex-col gap-1"><label>谁能访问</label>
+        <select v-model="deployModal.bind" class="mt-select"><option value="127.0.0.1">仅本机</option><option value="0.0.0.0">局域网</option></select></div>
+    </div>
+    <div v-if="deployModal.error" class="text-[12px] text-rose-400">[[ deployModal.error ]]</div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" class="mt-btn" @click="deployModal.open=false">取消</button>
+      <button type="submit" class="mt-btn primary" :disabled="deployModal.busy || !deployModal.task_id"><i data-lucide="rocket" class="w-4 h-4"></i>[[ deployModal.busy ? '提交中…' : '部署' ]]</button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,93 @@
+<div class="studio" ref="scrollHost" @scroll.passive="$emit('elevate',$event.target.scrollTop > 14)">
+  <main class="wrap" :class="{landing:page==='home'}">
+    <div class="notice" role="alert" v-if="offline||paused||diskLow">
+      <ico name="TriangleAlert"/><span>[[ offline?'无法连接引擎，已保留当前输入。':diskLow?'工作区剩余空间不足，清理磁盘后自动恢复。':'队列已暂停，新任务会排队等待。' ]]</span>
+      <button v-if="offline" @click="connect">重新连接</button>
+      <button v-else-if="paused && platformAdmin" @click="schedulerAction">恢复队列</button>
+    </div>
+    <template v-if="page==='home'">
+      {% include 'studio/composer.html' %}
+      {% include 'studio/deck.html' %}
+    </template>
+    <template v-if="page==='library'">
+      <div class="section-head">
+        <div><h1>任务库</h1>
+          <p class="collection-meta" v-if="total">
+            [[ filtered?'本次筛选':'工作区' ]]共 [[ total ]] 个任务
+            <button v-if="counts.failed" @click="filter.status='failed'">[[counts.failed]] 个失败，查看原因 <ico name="ArrowRight" :size="14"/></button>
+            <span v-else-if="counts.running||counts.pending">[[ (counts.running||0)+(counts.pending||0) ]] 个任务正在处理</span>
+          </p>
+          <p v-else>所有克隆和生成的工程都保存在这里。</p>
+        </div>
+        <div class="line"><button class="soft" @click="navigate('tasks')"><ico name="LayoutGrid"/>批量管理</button>
+        <button v-if="canWrite" class="soft" @click="editProject()"><ico name="FolderPlus"/>新建项目</button>
+        <button v-if="canWrite" class="primary" @click="newClone"><ico name="Plus"/>新建克隆</button></div>
+      </div>
+      <section class="collection-tools">
+      <div class="filters">
+        <label class="search"><ico name="Search"/><input v-model="filter.q" type="search" placeholder="搜索网址、自定义名称或批次" aria-label="搜索任务"></label>
+        <select v-model="filter.project" aria-label="项目"><option value="">全部项目</option><option v-for="p in projects" :value="p.id">[[ p.name ]]</option></select>
+        <button v-if="filter.project && canWrite" class="iconbtn" title="编辑项目" aria-label="编辑项目" @click="editProject(projects.find(p=>p.id==filter.project))"><ico name="Pencil"/></button>
+        <button v-if="filter.batch" class="chip" @click="filter.batch=''">批次 #[[ filter.batch ]] <ico name="X"/></button>
+      </div>
+      <div class="section-head collection-controls">
+        <div class="tabs">
+          <button v-for="(label,key) in statuses" :class="{chosen:filter.status===key}" @click="filter.status=key" :aria-pressed="filter.status===key">[[ label ]] <span>[[ key?(counts[key]||0):total ]]</span></button>
+        </div>
+        <div class="switch">
+          <button v-for="name in ['LayoutGrid','List']" class="iconbtn" :aria-pressed="layout===name" :aria-label="name==='List'?'列表视图':'网格视图'" @click="setLayout(name)"><ico :name="name"/></button>
+        </div>
+      </div>
+      </section>
+    </template>
+    <section v-if="page==='library'" class="tasks">
+      <div :class="['cards',{rows:layout==='List'}]" v-if="tasks.length">
+        <article class="card" v-for="t in tasks" :key="t.id">
+          <button class="cover taskcover" @click="openTask(t.id)" :aria-label="'查看 '+title(t)">
+            <img v-if="t.thumb&&t.status==='completed'" :src="shot(t,'cloned','thumb')" alt="" loading="lazy">
+            <div v-else class="progress-art">
+              <ico :name="t.status==='failed'?'TriangleAlert':busy(t)?'Loader2':'AppWindow'" :size="28"/>
+              <b>[[ stage(t) ]]</b>
+              <progress v-if="busy(t)" max="100" :value="t.progress"></progress>
+            </div>
+            <span :class="['flag',tone(t)]">[[ stateLabel(t) ]]</span>
+          </button>
+          <div class="meta">
+            <button class="taskname" @click="openTask(t.id)">
+              <strong>[[ title(t) ]]</strong>
+              <small>[[ t.target_url.startsWith('uir:generate:image:')?'图片生成':isGeneration(t)?'界面生成':(t.domain===title(t)?'任务 #'+t.id:t.domain) ]] · [[ relative(t.updated_at) ]]</small>
+              <small class="extra" v-if="t.status==='completed'">[[ t.active?'正在完成最后检查，分数可能更新':t.warning?'交付结果需要核对':t.elapsed?'生成用时 '+t.elapsed+' 秒':'工程已生成' ]][[ t.size?' · '+t.size:'' ]]</small>
+              <small class="extra" v-else-if="t.status==='failed'">打开任务查看原因并重试</small>
+              <small class="extra" v-else>可以继续添加网站，任务将在后台运行。</small>
+            </button>
+            <span class="measure" v-if="t.similarity_score!=null&&!t.active"><b>[[ t.similarity_score ]]<small>%</small></b>[[ scoreName(t) ]]</span>
+          </div>
+          <div class="control">
+            <button class="minor" @click="openTask(t.id)">[[ t.status==='completed'?'查看结果':t.status==='failed'?'查看原因':'查看进度' ]]<ico name="ChevronRight" :size="15"/></button>
+            <a v-if="t.status==='completed'&&!isGeneration(t)" class="iconbtn" :href="preview(t)" target="_blank" rel="noopener" title="打开预览" aria-label="打开预览"><ico name="ExternalLink"/></a>
+            <a v-if="t.status==='completed' && t.target_url.startsWith('uir:generate:image:')" class="iconbtn" :href="'/api/v4/generate/'+t.id+'/image?download=1'" title="下载 PNG" aria-label="下载 PNG"><ico name="Download"/></a>
+            <a v-else-if="t.downloadable" class="iconbtn" :href="'/api/download/'+t.id" title="下载工程 ZIP" aria-label="下载工程 ZIP"><ico name="Download"/></a>
+            <button class="iconbtn" :title="t.status==='failed'?'编辑网址':'再次克隆'" :aria-label="t.status==='failed'?'编辑网址':'再次克隆'" :disabled="submitting" v-if="canWrite&&!busy(t)&&!isGeneration(t)" @click="reuse(t)"><ico :name="t.status==='failed'?'Pencil':'RotateCw'"/></button>
+          </div>
+        </article>
+      </div>
+      <div v-else class="empty">
+        <ico name="Inbox" :size="35"/><h3>[[ loading?'正在读取任务':offline?'暂时无法读取任务':filtered?'没有匹配的任务':'还没有任务' ]]</h3>
+        <p v-if="!loading&&!offline&&!filtered&&canWrite">在工作台输入网址，或选择示例体验完整的克隆流程。</p>
+        <button class="soft" v-if="filtered" @click="reset">清除筛选</button>
+        <button class="soft" v-else-if="canWrite&&!loading" @click="newClone">去克隆网站 <ico name="ArrowRight"/></button>
+      </div>
+      <div v-if="page==='library'&&pagesCount>1" class="paging">
+        <button class="soft" :disabled="num<=1" @click="turn(-1)">上一页</button>
+        [[ num ]] / [[ pagesCount ]]
+        <button class="soft" :disabled="num>=pagesCount" @click="turn(1)">下一页</button>
+      </div>
+    </section>
+    {% include 'studio/versions.html' %}
+    {% include 'studio/schedules.html' %}
+    <footer><span><ico name="ShieldCheck" :size="15"/>请仅克隆你拥有或已获授权的网站</span><button @click="modal='help'">快捷键 <kbd>?</kbd></button></footer>
+  </main>
+  {% include 'studio/dialogs.html' %}
+  {% include 'studio/result.html' %}
+  <div role="status" class="toast" v-if="message">[[ message ]]</div>
+</div>

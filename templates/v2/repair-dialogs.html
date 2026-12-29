@@ -1,0 +1,56 @@
+<!-- ======================= AI 修复历史弹窗 ======================= -->
+<div v-if="repairHistory.open" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm" @click.self="repairHistory.open=false">
+  <div class="w-[680px] max-h-[80vh] rounded-2xl border border-white/[0.1] bg-slate-900/95 backdrop-blur-2xl p-5 flex flex-col gap-3 fade-in">
+    <div class="flex items-center gap-2">
+      <i data-lucide="history" class="w-4 h-4 text-fuchsia-400"></i>
+      <span class="font-display font-bold text-sm text-slate-200">AI 修复历史</span>
+      <span class="px-2 py-0.5 rounded-md bg-slate-800/70 text-[10px] text-slate-400 font-mono">共 [[ repairHistory.items.length ]] 条</span>
+      <button aria-label="关闭修复历史" @click="repairHistory.open=false" class="ml-auto text-slate-500 hover:text-slate-200 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 min-h-0 overflow-y-auto custom-scroll space-y-2">
+      <div v-for="r in repairHistory.items" :key="r.task_id"
+        class="rounded-xl border border-white/[0.06] bg-slate-950/50 p-3 flex items-center gap-3">
+        <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono tnums shrink-0">#[[ r.task_id ]]</span>
+        <span class="text-[11px] text-slate-200 font-mono truncate flex-1">[[ r.domain ]]</span>
+        <span class="text-[10px] font-mono tnums shrink-0">
+          <span class="text-rose-300">[[ r.trigger_score ?? '-' ]]</span>
+          <span class="text-slate-500 mx-1">→</span>
+          <span :class="(r.final_score ?? 0) >= 90 ? 'text-emerald-300' : 'text-amber-300'">[[ r.final_score ?? '-' ]]%</span>
+        </span>
+        <span class="text-[9.5px] text-slate-500 shrink-0">[[ r.rounds ]] 轮</span>
+        <span class="text-[9.5px] text-slate-600 shrink-0 hidden md:inline">[[ r.updated_at.slice(5,16) ]]</span>
+        <button @click="viewRepairReport(r.task_id)" class="px-2 py-1 rounded-md border border-white/[0.08] text-[10px] text-slate-400 hover:text-slate-100 shrink-0 transition-all">详情</button>
+      </div>
+      <div v-if="!repairHistory.items.length" class="py-12 text-center text-slate-600 text-xs">
+        暂无修复记录 — 配置模型 API Key 后，评分低于阈值的任务会自动进入视觉闭环修复
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= 样式热补丁弹窗 ======================= -->
+<div v-if="hotpatch.open" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm" @click.self="hotpatch.open=false">
+  <div class="w-[560px] max-h-[82vh] rounded-2xl border border-white/[0.1] bg-slate-900/95 backdrop-blur-2xl p-4 flex flex-col gap-3 fade-in shadow-2xl">
+    <div class="flex items-center gap-3">
+      <i data-lucide="wand-sparkles" class="w-4 h-4 text-amber-400"></i>
+      <span class="font-display font-bold text-sm text-slate-200">改样式 · [[ previewTask ? previewTask.domain : '' ]]</span>
+      <button @click="hotpatch.open=false" class="ml-auto text-slate-500 hover:text-slate-200 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      <button v-for="p in hotpatchPresets" :key="p.label" @click="applyPreset(p)"
+        class="px-2 py-1 rounded-md text-[10px] border border-white/10 bg-slate-800/60 text-slate-300 hover:text-amber-300 hover:border-amber-500/40 transition-all">[[ p.label ]]</button>
+    </div>
+    <textarea v-model="hotpatch.css" rows="10" spellcheck="false"
+      placeholder="/* 输入自定义 CSS, 例如: .popup-overlay { display: none !important; } */"
+      class="flex-1 min-h-[220px] resize-none rounded-xl bg-slate-950/70 border border-white/[0.07] p-3 text-[11px] font-mono text-amber-100/90 custom-scroll"></textarea>
+    <div class="flex items-center gap-2">
+      <span class="text-[9.5px] text-slate-500 leading-tight flex-1 font-sans">「应用预览」仅实时注入当前沙盒 iframe；「保存并重建」会写入任务页面并重新打包 Flask 工程 ZIP。</span>
+      <button @click="liveApplyHotpatch"
+        class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-all"><i data-lucide="zap" class="w-3.5 h-3.5"></i>应用预览</button>
+      <button @click="saveHotpatch" :disabled="hotpatch.saving"
+        class="btn-shine flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white ui-primary disabled:opacity-50 transition-all">
+        <i :data-lucide="hotpatch.saving ? 'loader-2' : 'save'" :class="hotpatch.saving ? 'animate-spin' : ''" class="w-3.5 h-3.5"></i>[[ hotpatch.saving ? '重建中' : '保存并重建工程' ]]
+      </button>
+    </div>
+  </div>
+</div>

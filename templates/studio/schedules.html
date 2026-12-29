@@ -1,0 +1,41 @@
+<section v-if="page==='schedule'" class="agenda">
+  <div class="section-head">
+    <div><h1>定时任务</h1>
+      <p>[[ schedules.filter(item=>item.enabled).length ]] 个计划运行中 · 引擎时区 UTC[[ zone ]]</p>
+    </div>
+    <div class="line">
+      <button class="soft" @click="navigate('scheduler')"><ico name="History"/>通知与运行历史</button>
+      <button class="primary" v-if="canWrite" @click="editSchedule()"><ico name="Plus"/>新建计划</button>
+    </div>
+  </div>
+  <div class="timeline" v-if="schedules.length">
+    <div class="next-run" v-if="schedules[0].enabled">
+      <span><ico name="CalendarClock" :size="20"/>下一次运行</span>
+      <strong>[[ localDate(schedules[0].next_run_at) ]]</strong>
+      <span>[[ schedules[0].name ]] · 本机时间</span>
+    </div>
+    <p v-else>所有计划都已暂停，恢复后将重新计算下一次运行时间。</p>
+  </div>
+  <div class="schedule-start" v-else-if="!loading">
+    <h2>[[canWrite?'选择一个时间开始':'暂无定时计划']]</h2>
+    <p v-if="canWrite">填写网址并确认时间，每次运行都会保留独立的网页版本。</p>
+    <div class="presets" v-if="canWrite">
+      <button v-for="item in presets" :key="item.freq" @click="editSchedule(item)">
+        <ico :name="item.icon" :size="25"/><b>[[item.label]]</b><span>[[item.when]]</span><ico name="ArrowUpRight" :size="18"/>
+      </button>
+    </div>
+  </div>
+  <article class="plan" v-for="s in schedules" :key="s.id">
+    <div><div class="line"><h3>[[ s.name ]]</h3><span :class="['badge',s.enabled?'ok':'']">[[ s.enabled?s.rule:'已暂停' ]]</span></div>
+      <p>[[ s.urls.length ]] 个网站 · [[ s.next_run_at?'下次运行 '+localDate(s.next_run_at):s.rule ]]</p>
+      <button class="quiet" @click="openVersions(s)"><ico name="History"/>查看历史原型</button>
+      <button class="quiet" v-if="s.runs.length" @click="go('library',{batch:s.runs[0].batch_id})">上次运行 [[ relative(s.last_run_at) ]] <ico name="ArrowRight"/></button>
+    </div>
+    <div class="line" v-if="canWrite">
+      <button class="soft" :disabled="saving" @click="runPlan(s)">立即运行</button>
+      <button class="iconbtn" :aria-label="s.enabled?'暂停':'恢复'" :title="s.enabled?'暂停':'恢复'" @click="togglePlan(s)"><ico :name="s.enabled?'Pause':'Play'"/></button>
+      <button class="iconbtn" aria-label="编辑" title="编辑" @click="editSchedule(s)"><ico name="Pencil"/></button>
+      <button class="iconbtn" aria-label="删除" title="删除" @click="removeSchedule(s)"><ico name="Trash2"/></button>
+    </div>
+  </article>
+</section>

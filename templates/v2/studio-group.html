@@ -1,0 +1,7 @@
+<div class="s4-siblings" v-if="view==='task' && selectedTask?.studio">
+  <button v-if="canWrite" @click="s4Reuse"><ico name="WandSparkles" :size="15"/>用此要求再创作</button>
+  <button v-if="canWrite && selectedTask.status==='completed' && ['site','live','app','prototype','chart','game'].includes(selectedTask.studio.type)" @click="s4Reuse(true)">精修此稿</button>
+  <template v-if="selectedTask.siblings?.length>1">
+    <button v-for="s in selectedTask.siblings" :key="s.id" @click="openTaskById(s.id)" :aria-pressed="s.id===selectedTask.id">[[ s.label||s.title.split(' · ')[0] ]] · [[ statusText(s.status) ]]</button>
+  </template>
+</div>

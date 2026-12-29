@@ -1,0 +1,28 @@
+<a class="flight-brand" href="/" @click.prevent="navigate('home')" aria-label="Clonjurer 工作台">
+  <img width="36" height="36" src="/static/studio/mark.svg" alt=""><b>Clonjurer</b>
+</a>
+<nav class="v-nav flight-nav" aria-label="主导航">
+  <button v-for="item in primaryPages" :key="item.id" :aria-current="item.active?'page':null"
+    @click="navigate(item.id)">
+    [[ item.label ]]<small v-if="item.id==='library' && activeCount">[[ activeCount ]]</small>
+  </button>
+  <button aria-label="全部工具" :aria-expanded="panel==='tools'" @click.stop="togglePanel('tools')" :aria-current="!primaryPages.some(item=>item.active)?'page':null">
+    [[ currentPage.section>0 && currentPage.section<5 ? groupTitle : '全部工具' ]] <ico name="ChevronDown" :size="15"/>
+  </button>
+</nav>
+<button class="flight-open v-icon" aria-label="打开导航" :aria-expanded="panel==='tools'" @click.stop="togglePanel('tools')"><ico name="Menu" :size="22"/></button>
+<div class="tool-map" v-if="panel==='tools'" @click.stop>
+  <div class="map-top">
+    <b>全部工具</b><button @click="openLauncher"><ico name="Search" :size="16"/>搜索功能 <kbd>[[ commandKey ]] K</kbd></button>
+    <button class="v-icon" aria-label="关闭导航" @click="panel=''"><ico name="X"/></button>
+  </div>
+  <div class="map-groups">
+    <section v-for="group in toolGroups" :key="group.name" :class="{mobileGroup:group.index===0}">
+      <button class="map-title" @click="navigate(group.items[0].id)">[[ group.name ]]<ico name="ArrowUpRight" :size="14"/></button>
+      <button v-for="item in group.items" :key="item.id" :aria-current="currentRoute===item.id?'page':null" @click="navigate(item.id)">
+        <ico :name="item.icon" :size="17"/>[[ item.label ]]
+      </button>
+    </section>
+  </div>
+  <div class="map-tail"><button @click="navigate('tasks')"><ico name="ListChecks"/>批量管理</button><button @click="navigate('scheduler')"><ico name="History"/>通知与运行历史</button><button v-if="canWrite" @click="navigate('create')"><ico name="SlidersHorizontal"/>克隆配置</button></div>
+</div>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · Clonjurer</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/vendor/brand/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/static/studio/mark.svg">
+<link rel="apple-touch-icon" href="/vendor/brand/apple-touch-icon.png">
+<link rel="manifest" href="/vendor/brand/site.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1b15">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf9ef">
+<script>
+/* 主题预载: 首帧前确定 data-theme, 避免闪烁 */
+(function(){try{var m=localStorage.getItem('cloner-theme')||'light';
+var eff=(m==='system')?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m;
+document.documentElement.setAttribute('data-theme',eff);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+</script>
+
+<!-- 顶级字体体系: Inter / Plus Jakarta Sans / JetBrains Mono / Noto Sans SC -->
+<link href="/vendor/fonts/fonts.css" rel="stylesheet">
+<!-- UI 改版 P0 规范层: 字号/对比度/焦点/语义色(只换样式) -->
+<link href="/vendor/css/ui-tokens.css?v=32" rel="stylesheet">
+
+<script defer src="/vendor/js/lucide.subset.js?v=13"></script>
+<script defer src="/static/v2/icons.js"></script>
+<style>
+  [v-cloak]{display:none}
+  .login-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .login-card{background:var(--surface)}
+</style>
+<link rel="stylesheet" href="/static/v2/controls.css">
+<link rel="stylesheet" href="/vendor/css/app.css?v=13">
+<link rel="stylesheet" href="/static/studio/studio.css">
+<link rel="stylesheet" href="/static/v2/theme.css">
+<link rel="stylesheet" href="/static/v2/shell.css">
+<link rel="stylesheet" href="/static/v2/pages.css">
+<link rel="stylesheet" href="/static/v2/flight.css">
+<link rel="stylesheet" href="/static/studio/versions.css">
+<link rel="stylesheet" href="/static/v2/artwork.css">
+<link rel="stylesheet" href="/static/v2/studio4.css">
+<script defer src="/vendor/js/vue.global.prod.js"></script>
+<script type="module" src="/static/v2/main.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="workspace-template">
+{% include 'studio.html' %}
+</script>
+<script type="text/x-template" id="platform-template">
+  <section v-if="connectionFailed" class="v-splash">
+    <h1>暂时无法连接工作区</h1><button class="mt-btn primary" @click="loadAuth">重新连接</button>
+  </section>
+  <section v-else-if="!sessionReady" class="v-splash"><img src="/static/studio/mark.svg" width="42" alt="Clonjurer">正在打开工作区…</section>
+  <section v-else-if="auth.required && !auth.user" class="login-screen v-login">
+    <div class="v-art">
+      <svg class="login-art" aria-hidden="true" viewBox="0 0 600 780" preserveAspectRatio="xMidYMid slice">
+        <image href="/static/v2/flow.svg" width="1900" height="720" x="-1260" y="103" preserveAspectRatio="none"/>
+        <image href="/static/studio/mark.svg" x="236" y="270" width="128" height="128"/>
+      </svg>
+    </div>
+    {% include 'v2/login.html' %}
+  </section>
+  <div v-else class="v-frame" :class="{'flight-home':view==='home',scrolled:raisedHeader}" @click="panel=''">
+    <a class="v-skip" href="#workspace-main" @click.prevent="focusContent">跳到主要内容</a>
+    <div class="v-main">
+      {% include 'v2/header.html' %}
+      <div v-if="workspace.id" id="workspace-main" class="v-stage" tabindex="-1" :data-view="view">
+        <workbench @telemetry="refreshTelemetry" @elevate="raisedHeader=$event" ref="bench" :mode="studioMode" @mode="changeMode" :class="{suspended:!inStudio}" :route="view" :profile="sessionInfo" @navigate="navigate" @health="health=$event" @configure="advancedClone">
+          <template #generate="{ project }">
+            {% include 'v2/quick-generate.html' %}
+          </template>
+        </workbench>
+        <div v-if="!inStudio" class="v-work" :key="view">
+          <nav class="v-subnav" v-if="siblings.length" :aria-label="groupTitle">
+            <button v-for="item in siblings" :key="item.id" :aria-current="item.id===currentRoute?'page':null" @click="navigate(item.id)">
+              <ico :name="item.icon" :size="16"/>[[ item.label ]]
+            </button>
+          </nav>
+          <div class="v-body" role="main"" :aria-label="currentPage.label">
+            {% include 'v2/projects.html' %}
+            {% include 'v2/configure.html' %}
+            {% include 'v2/inspector.html' %}
+            {% include 'v2/history.html' %}
+            {% include 'v2/generate.html' %}
+            {% include 'v2/studio-four.html' %}
+            {% include 'v2/repair.html' %}
+            {% include 'v2/mock.html' %}
+            {% include 'v2/local.html' %}
+            {% include 'v2/remote.html' %}
+            {% include 'v2/links.html' %}
+            {% include 'v2/members.html' %}
+            {% include 'v2/audit.html' %}
+            {% include 'v2/usage.html' %}
+            {% include 'v2/settings.html' %}
+            {% include 'v2/engine.html' %}
+          </div>
+        </div>
+      </div>
+      <div v-else class="v-splash"><button class="mt-btn primary" @click="wsCreate.open=true">创建工作区</button></div>
+    </div>
+    {% include 'v2/launcher.html' %}
+    {% include 'v2/terminal.html' %}
+    {% include 'v2/project-dialogs.html' %}
+    {% include 'v2/team-dialogs.html' %}
+    {% include 'v2/archives.html' %}
+    {% include 'v2/schedule-editor.html' %}
+    {% include 'v2/deploy-editor.html' %}
+    {% include 'v2/compare.html' %}
+    {% include 'v2/repair-dialogs.html' %}
+  </div>
+  <div v-if="toastMsg" role="status" class="v-toast">[[ toastMsg ]]</div>
+</script>
+</body>
+</html>

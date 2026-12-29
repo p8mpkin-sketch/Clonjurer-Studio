@@ -1,0 +1,159 @@
+<div v-if="view==='llmcost' && isAdmin()" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">模型消耗</h1>
+        <div class="pg-meta">「[[ workspace.name ]]」调用大模型的 token 与估算费用<span class="iam-desc"> · 费用按单价表估算，以供应商账单为准</span></div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="ui-seg" role="group" aria-label="时间范围">
+          <button v-for="d in [7, 30, 90]" :key="d" type="button" :aria-pressed="llm.days===d ? 'true' : 'false'" @click="loadLlm(d)">[[ d ]] 天</button>
+        </div>
+        <button type="button" class="mt-btn" @click="openLlmBudget()"><i data-lucide="wallet" class="w-4 h-4"></i>月度预算</button>
+        <button type="button" class="mt-btn" @click="openLlmPricing()"><i data-lucide="tags" class="w-4 h-4"></i>单价表</button>
+      </div>
+    </div>
+
+    <!-- 预算提醒 -->
+    <div v-if="llm.d && ['warn','over'].includes(llm.d.budget.level)" class="llm-alert" :class="llm.d.budget.level" role="status">
+      <i data-lucide="triangle-alert" class="w-4 h-4"></i>
+      <span>[[ llm.d.budget.level === 'over' ? '本月估算费用已超出预算' : '本月估算费用已达预算的 ' + Math.round(llm.d.budget.pct) + '%' ]]：<b class="tnums">[[ llmMoney(llm.d.budget.spent) ]]</b> / [[ llmMoney(llm.d.budget.monthly) ]]。只做提醒，不会拦截调用。</span>
+      <button type="button" class="dash-link" @click="openLlmBudget()">调整预算</button>
+    </div>
+
+    <template v-if="llm.d">
+      <!-- 概览 -->
+      <div class="pg-kpis iam-kpis">
+        <div class="pg-kpi"><div class="pg-kpi-label">近 [[ llm.d.days ]] 天估算费用</div>
+          <div class="pg-kpi-num tnums">[[ llmMoney(llm.d.totals.cost, true) ]]</div>
+          <div class="pg-kpi-sub">[[ llmDelta(llm.d.totals.cost, llm.d.previous.cost) ]]</div></div>
+        <div class="pg-kpi"><div class="pg-kpi-label">Token 总量</div>
+          <div class="pg-kpi-num tnums">[[ fmtTokens(llm.d.totals.tokens) ]]</div>
+          <div class="pg-kpi-sub tnums">输入 [[ fmtTokens(llm.d.totals.tokens_in) ]] · 输出 [[ fmtTokens(llm.d.totals.tokens_out) ]]</div></div>
+        <div class="pg-kpi"><div class="pg-kpi-label">调用次数</div>
+          <div class="pg-kpi-num tnums">[[ llm.d.totals.calls.toLocaleString() ]]</div>
+          <div class="pg-kpi-sub tnums">涉及 [[ llm.d.totals.tasks ]] 个任务 · 累计 [[ llmMoney(llm.d.all_time.cost) ]]</div></div>
+        <div class="pg-kpi"><div class="pg-kpi-label">本月预算（[[ llm.d.budget.month ]]）</div>
+          <template v-if="llm.d.budget.monthly">
+            <div class="pg-kpi-num tnums" :class="llm.d.budget.level === 'over' ? 'llm-bad' : llm.d.budget.level === 'warn' ? 'iam-warn' : ''">[[ Math.round(llm.d.budget.pct) ]]<small>%</small></div>
+            <div class="mt-bar llm-budget-bar"><span :style="{ width: Math.min(100, llm.d.budget.pct) + '%' }" :class="llm.d.budget.level"></span><i :style="{ left: llm.d.budget.alert_pct + '%' }" :title="'提醒线 ' + llm.d.budget.alert_pct + '%'"></i></div>
+            <div class="pg-kpi-sub tnums">[[ llmMoney(llm.d.budget.spent) ]] / [[ llmMoney(llm.d.budget.monthly) ]]</div>
+          </template>
+          <template v-else>
+            <div class="pg-kpi-num tnums">[[ llmMoney(llm.d.budget.spent, true) ]]</div>
+            <div class="pg-kpi-sub"><button type="button" class="dash-link" @click="openLlmBudget()">设置月度预算</button></div>
+          </template>
+        </div>
+      </div>
+
+      <p v-if="llm.d.unpriced_models.length" class="llm-note"><i data-lucide="info" class="w-4 h-4"></i>
+        <span>[[ llm.d.unpriced_models.join('、') ]] 还没有单价，这部分调用只统计 token，不计入费用。</span>
+        <button type="button" class="dash-link" @click="openLlmPricing(llm.d.unpriced_models)">补上单价</button></p>
+
+      <!-- 走势 -->
+      <section class="mt-panel">
+        <div class="mt-head">
+          <div><h2>每日走势</h2><p>[[ llm.metric === 'cost' ? '估算费用' : 'Token 用量' ]] · 本机日期</p></div>
+          <div class="ui-seg" role="group" aria-label="走势指标">
+            <button type="button" :aria-pressed="llm.metric==='cost' ? 'true' : 'false'" @click="llm.metric='cost'">费用</button>
+            <button type="button" :aria-pressed="llm.metric==='tokens' ? 'true' : 'false'" @click="llm.metric='tokens'">Token</button>
+          </div>
+        </div>
+        <div v-if="!llm.d.totals.calls" class="llm-quiet">
+          <ico name="Coins" :size="25"/><div><b>近 [[ llm.d.days ]] 天没有模型调用</b>
+          <p>本机解析和普通克隆不消耗模型 Token。使用模型生成或视觉修复后，这里会按天显示用量。</p></div>
+        </div>
+        <div v-else-if="llmTrend.bars.length" class="llm-trend" @mouseleave="llm.hover = null">
+          <div class="llm-yax tnums" aria-hidden="true"><span style="top:0">[[ llmAxis(llmTrend.max) ]]</span><span style="top:50%">[[ llmAxis(llmTrend.max / 2) ]]</span><span style="top:100%">0</span><span class="llm-yax-w">[[ llmAxis(llmTrend.max) ]]</span></div>
+          <div class="llm-plot">
+            <div class="llm-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="llm-cols">
+              <span v-for="(b, i) in llmTrend.bars" :key="b.date" aria-hidden="true" class="llm-col" :class="{on:llm.hover===i}">
+                <span :style="{ height: b.h + '%' }"></span>
+              </span>
+              <input type="range" class="llm-day" min="0" :max="llmTrend.bars.length - 1"
+                :value="llm.hover ?? llmTrend.bars.length - 1" aria-label="选择日期查看模型消耗"
+                :aria-valuetext="usageLabel(llmTrend.bars[llm.hover ?? llmTrend.bars.length - 1])"
+                @focus="llm.hover=Number($event.target.value)" @blur="llm.hover=null"
+                @input="llm.hover=Number($event.target.value)" @pointermove="inspectUsage">
+            </div>
+            <div v-if="llm.hover != null && llmTrend.bars[llm.hover]" class="llm-tip tnums" :style="llmTipPos">
+              <b>[[ llmTrend.bars[llm.hover].date ]]</b>
+              <span>费用 [[ llmMoney(llmTrend.bars[llm.hover].cost) ]]</span>
+              <span>[[ llmTrend.bars[llm.hover].tokens.toLocaleString() ]] token · [[ llmTrend.bars[llm.hover].calls ]] 次</span>
+            </div>
+            <div class="llm-xax tnums" aria-hidden="true"><span>[[ llmTrend.bars[0].date.slice(5) ]]</span><span>[[ llmTrend.bars[Math.floor(llmTrend.bars.length / 2)].date.slice(5) ]]</span><span>今天</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="iam-cols llm-cols2">
+        <!-- 按模型 -->
+        <section class="mt-panel">
+          <div class="mt-head"><div><h2>按模型</h2><p>占近 [[ llm.d.days ]] 天[[ llmShareBase === 'cost' ? '费用' : ' token' ]]的比例</p></div></div>
+          <ol class="llm-share">
+            <li v-for="r in llm.d.by_model" :key="r.key">
+              <div class="llm-share-row"><span class="llm-share-name truncate" :title="r.label">[[ r.label ]]</span><b class="tnums">[[ llmPct(r) ]]</b></div>
+              <div class="mt-bar"><span :style="{ width: llmPctW(r) }"></span></div>
+              <div class="llm-share-meta tnums">[[ r.price ? llmMoney(r.cost) : '未定价' ]] · [[ fmtTokens(r.tokens) ]] token · [[ r.calls ]] 次<template v-if="r.price"> · 单价 [[ llmMoney(r.price.input, false, true) ]] / [[ llmMoney(r.price.output, false, true) ]]</template></div>
+            </li>
+            <li v-if="!llm.d.by_model.length" class="llm-empty">近 [[ llm.d.days ]] 天没有模型调用</li>
+          </ol>
+        </section>
+        <!-- 按功能 -->
+        <section class="mt-panel">
+          <div class="mt-head"><div><h2>按功能</h2><p>哪类操作在花钱</p></div></div>
+          <ol class="llm-share">
+            <li v-for="r in llm.d.by_kind" :key="r.key">
+              <div class="llm-share-row"><span class="llm-share-name">[[ r.label ]]</span><b class="tnums">[[ llmPct(r) ]]</b></div>
+              <div class="mt-bar"><span :style="{ width: llmPctW(r) }"></span></div>
+              <div class="llm-share-meta tnums">[[ llmMoney(r.cost) ]] · [[ fmtTokens(r.tokens) ]] token · [[ r.calls ]] 次</div>
+            </li>
+            <li v-if="!llm.d.by_kind.length" class="llm-empty">暂无</li>
+          </ol>
+        </section>
+      </div>
+
+      <div class="iam-cols llm-cols2">
+        <!-- 按项目 -->
+        <section class="mt-panel">
+          <div class="mt-head"><div><h2>按项目</h2><p>任务移到别的项目时，消耗跟着任务走</p></div></div>
+          <div v-if="llm.d.by_project.length" class="mt-row llm-row mt-row-head"><span>项目</span><span>费用</span><span>Token</span><span>任务</span></div>
+          <component :is="llmProject(r) ? 'button' : 'div'" v-for="r in llm.d.by_project" :key="r.key" type="button" class="mt-row llm-row" @click="llmProject(r) && enterProject(llmProject(r))">
+            <span class="truncate llm-row-name">[[ r.label ]]</span>
+            <span class="tnums">[[ llmMoney(r.cost) ]]</span>
+            <span class="tnums">[[ fmtTokens(r.tokens) ]]</span>
+            <span class="tnums">[[ r.tasks ]]</span>
+          </component>
+          <div v-if="!llm.d.by_project.length" class="pg-empty">暂无</div>
+        </section>
+        <!-- 按成员 -->
+        <section class="mt-panel">
+          <div class="mt-head"><div><h2>按成员</h2><p>任务记在提交人名下，手动修复和模型测试记在操作人名下</p></div></div>
+          <div v-if="llm.d.by_user.length" class="mt-row llm-row mt-row-head"><span>成员</span><span>费用</span><span>Token</span><span>调用</span></div>
+          <div v-for="r in llm.d.by_user" :key="r.key" class="mt-row llm-row">
+            <span class="truncate llm-row-name">[[ r.key ? (r.label !== r.key ? r.label + ' @' + r.key : '@' + r.key) : (llm.d.open_mode ? '本机（开放模式）' : r.label) ]]</span>
+            <span class="tnums">[[ llmMoney(r.cost) ]]</span>
+            <span class="tnums">[[ fmtTokens(r.tokens) ]]</span>
+            <span class="tnums">[[ r.calls ]]</span>
+          </div>
+          <div v-if="!llm.d.by_user.length" class="pg-empty">暂无</div>
+        </section>
+      </div>
+
+      <!-- 消耗最多的任务 -->
+      <section class="mt-panel">
+        <div class="mt-head"><div><h2>消耗最多的任务</h2><p>近 [[ llm.d.days ]] 天，按估算费用排序；失败的任务也计入</p></div></div>
+        <div v-if="llm.d.top_tasks.length" class="mt-row llm-row llm-row-task mt-row-head"><span>任务</span><span>费用</span><span>Token</span><span>调用</span></div>
+        <button v-for="r in llm.d.top_tasks" :key="r.key" type="button" class="mt-row llm-row llm-row-task" @click="openTaskById(r.key)" :title="'打开任务 #' + r.key">
+          <span class="truncate llm-row-name"><span class="llm-tid tnums">#[[ r.key ]]</span>[[ r.label ]]</span>
+          <span class="tnums">[[ llmMoney(r.cost) ]]</span>
+          <span class="tnums">[[ fmtTokens(r.tokens) ]]</span>
+          <span class="tnums">[[ r.calls ]]</span>
+        </button>
+        <div v-if="!llm.d.top_tasks.length" class="pg-empty">暂无</div>
+      </section>
+    </template>
+    <div v-else class="pg-empty">[[ llm.error || '加载中…' ]]</div>
+  </div>
+</div>

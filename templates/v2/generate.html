@@ -1,0 +1,102 @@
+<div v-if="view==='generate'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="v-canvas">
+    <div class="pg-head">
+      <div><h1 class="pg-title">界面生成</h1><p class="pg-meta">用文字创作图片或网页，也可以把截图变成可运行的页面。</p></div>
+      <button class="mt-btn" @click="s4Open"><ico name="Sparkles" :size="15"/>进入 Studio V4</button>
+      <span v-if="outputReady && !detecting && (autoPrompt || gen.output!=='auto')" class="pg-meta"><i class="live-dot on"></i> 已配置模型</span>
+    </div>
+    <div class="v-compose"><section class="v-form space-y-4">
+        <div class="flex gap-1 p-1 rounded-lg bg-slate-950/70 border border-white/[0.06]">
+          <button @click="gen.kind='description'" :class="gen.kind==='description' ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'text-slate-400 border-transparent'"
+            class="flex-1 px-3 py-1.5 rounded-md border text-[11px] transition-all">文字描述</button>
+          <button @click="gen.kind='screenshot'" :class="gen.kind==='screenshot' ? 'bg-slate-500/10 text-slate-50 border-slate-400' : 'text-slate-400 border-transparent'"
+            class="flex-1 px-3 py-1.5 rounded-md border text-[11px] transition-all">界面截图</button>
+        </div>
+        <div v-show="gen.kind==='description'" class="space-y-1.5">
+          <label class="text-[10px] text-slate-500" for="art-brief">描述你想创作的内容</label>
+          <textarea id="art-brief" v-model="gen.description" rows="6" maxlength="4000" placeholder="例如，为一家居酒屋绘制手绘标志，或为它制作带菜单和订座功能的官网"
+            class="w-full rounded-lg bg-slate-950/80 border border-white/[0.08] px-3 py-2 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+        </div>
+        <div v-show="gen.kind==='screenshot'" class="space-y-2">
+          <label class="text-[10px] text-slate-500">界面截图，最大 12 MB</label>
+          <div class="shot-drop" :class="{ on: gen.drag, has: gen.preview }" tabindex="0"
+            @click="$refs.genFile.click()" @keydown.enter.prevent="$refs.genFile.click()"
+            @dragover.prevent="gen.drag = true" @dragleave.prevent="gen.drag = false" @drop.prevent="onGenDrop">
+            <img v-if="gen.preview" :src="gen.preview" alt="截图预览">
+            <div v-else class="shot-drop-tip"><i data-lucide="image-plus" class="w-5 h-5"></i>
+              <b>⌘V / Ctrl+V 粘贴截图</b><span>或拖入图片、点击选择文件</span></div>
+            <button v-if="gen.preview" type="button" class="shot-drop-x" title="移除截图" @click.stop="clearGenFile">×</button>
+          </div>
+          <div v-if="gen.fileInfo" class="text-[10px] text-slate-500 tnums">[[ gen.fileInfo ]]</div>
+          <input ref="genFile" type="file" accept="image/*" @change="handleGenFile" class="hidden">
+          <label v-if="genReady && gen.useModel" for="shot-hint" class="text-[10px] text-slate-500 block pt-1">补充要求（选填）</label>
+          <textarea v-if="genReady && gen.useModel" id="shot-hint" v-model="gen.hint" rows="3" maxlength="2000" placeholder="例如在右侧添加购物车按钮"
+            class="w-full rounded-lg bg-slate-950/80 border border-white/[0.08] px-3 py-2 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+        </div>
+        {% include 'v2/generation-mode.html' %}
+        <template v-if="!imageMode">
+        <div class="grid grid-cols-2 gap-3">
+          <!-- 交付类型: 与「新建克隆」同一组选项 -->
+          <div class="space-y-1.5 col-span-2">
+            <div class="text-[10px] text-slate-500 tracking-[0.16em] font-semibold flex items-center gap-1.5">交付类型
+              <span class="tracking-normal font-normal text-slate-600"></span></div>
+            <div class="grid grid-cols-3 gap-2">
+              <button v-for="d in deliveries" :key="d.id" @click="gen.package=d.id" :title="d.hint"
+                :disabled="gen.target==='flutter' && d.id==='desktop'"
+                :class="gen.package===d.id ? 'border-slate-400 bg-slate-500/10 text-slate-50' : 'border-white/[0.06] bg-slate-950/50 text-slate-400 hover:border-white/[0.12] hover:text-slate-300'"
+                class="rounded-xl border px-2.5 py-2 text-left transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                <div class="flex items-center gap-1.5 text-[10.5px] font-medium"><i :data-lucide="d.icon" class="w-3.5 h-3.5"></i>[[ d.label ]]</div>
+                <div class="text-[9px] text-slate-500 mt-0.5 leading-snug">[[ gen.target==='flutter' && d.id==='apk' ? 'Flutter 原生界面 APK' : gen.target==='flutter' && d.id==='' ? 'Flutter 工程源码 ZIP' : d.sub ]]</div>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button type="button" @click="genAdv = !genAdv" class="flex items-center gap-1.5 text-[12px] text-slate-400 hover:text-slate-100" :aria-expanded="genAdv">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>高级设置<span class="text-slate-600">· 视口、目标分、时间预算</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="genAdv ? 'rotate-180' : ''"></i>
+        </button>
+        <div v-show="genAdv" class="grid grid-cols-2 gap-3">
+          <div class="space-y-1"><label class="text-[10px] text-slate-500">渲染视口</label>
+            <select v-model="gen.viewport" class="w-full rounded-lg bg-slate-950/80 border border-white/[0.08] px-2 py-1.5 text-xs text-slate-200">
+              <option value="desktop">大屏桌面 1920</option><option value="laptop">笔记本 1440</option><option value="mobile">手机 390</option></select></div>
+          <div class="space-y-1"><label class="text-[10px] text-slate-500">界面代码</label>
+            <select v-model="gen.target" @change="gen.package = (gen.target==='flutter' && gen.package==='desktop') ? '' : gen.package" class="w-full rounded-lg bg-slate-950/80 border border-white/[0.08] px-2 py-1.5 text-xs text-slate-200">
+              <option value="html_css">HTML / CSS（可预览评分）</option><option value="flutter">Flutter 原生控件（D3 最小版）</option></select></div>
+          <div class="space-y-1"><label class="text-[10px] text-slate-500">目标分（≥即停）</label>
+            <input v-model.number="gen.targetScore" type="number" min="1" max="100" class="w-full rounded-lg bg-slate-950/80 border border-white/[0.08] px-2 py-1.5 text-xs text-slate-200"></div>
+          <div class="space-y-1"><label class="text-[10px] text-slate-500">最多轮数 / 时间预算(s)</label>
+            <div class="flex gap-2"><input v-model.number="gen.maxRounds" type="number" min="1" max="12" class="w-1/2 rounded-lg bg-slate-950/80 border border-white/[0.08] px-2 py-1.5 text-xs text-slate-200">
+            <input v-model.number="gen.timeBudget" type="number" min="10" max="3600" class="w-1/2 rounded-lg bg-slate-950/80 border border-white/[0.08] px-2 py-1.5 text-xs text-slate-200"></div></div>
+        </div>
+
+        </template>
+        <div role="alert" v-if="gen.error" class="text-[11px] text-rose-300">[[ gen.error ]]</div>
+        <button v-if="!detecting && !outputReady && isPlatformAdmin()" class="mt-btn primary"
+          @click="imageMode ? configureImage() : navigate('settings')">[[ imageMode?'配置生图服务':'配置网页模型' ]]</button>
+        <p v-else-if="!detecting && !outputReady" class="pg-meta">请联系管理员配置模型。</p>
+        <button v-else @click="submitGenerate" :disabled="gen.submitting || !canWrite || detecting"
+          class="w-full px-3 py-2 rounded-lg ui-primary text-xs font-semibold disabled:opacity-50 transition-all">
+          [[ gen.submitting ? '提交中…' : imageMode?'生成图片':'开始生成' ]]</button>
+    </section>
+    <aside class="v-suggest">
+      <template v-if="gen.kind==='screenshot' && !(genReady && gen.useModel)">
+        <h2>本机解析能做什么？</h2>
+        <p>引擎根据截图中的颜色和区块边界生成页面。文字、图标和交互可能需要手动补充。</p>
+        <p>生成后可以对照原图查看还原度，并在工程检查器的「更多」中下载生成报告。</p>
+      </template>
+      <template v-else>
+      <h2>[[ gen.kind==='description'?'从一个示例开始':'补充设计要求' ]]</h2>
+      <p>[[ gen.kind==='description'?'选择示例填入需求，修改后再生成。':'可以直接粘贴截图，或拖入 PNG、JPG、WebP 文件。' ]]</p>
+      <button v-for="(ex,i) in (gen.kind==='description'?genExamples:genShotHints)" :key="ex"
+        @click="gen.kind==='description'?gen.description=ex:gen.hint=ex">
+        <ico :name="(gen.kind==='description'?['Image','Clock','House','ListChecks']:['Clock','House','ListChecks'])[i]"/>
+        <span><b>[[ (gen.kind==='description'?['木刻标志','专注计时器','咖啡店官网','个人记账本']:['保留原配色','切换主题','调整布局'])[i] ]]</b>[[ ex ]]</span>
+      </button>
+      <p v-if="imageMode" class="art-caption">每次生成一张 PNG 原图，保存在任务库中。需要修改时，可从结果页带回提示词。</p>
+      <details v-else class="v-fineprint"><summary>如何验收生成结果？</summary>
+        <p>[[ gen.kind==='description'?'根据需求清单、实际运行情况和设计评分，权重分别为 35%、25% 和 40%。':'根据原图相似度、清单达成、三种屏幕适配和设计评分，权重分别为 40%、30%、15% 和 15%。' ]]</p>
+      </details>
+      </template>
+    </aside></div>
+  </div>
+</div>

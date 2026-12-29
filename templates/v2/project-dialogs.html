@@ -1,0 +1,69 @@
+<!-- 新建项目弹窗 -->
+  <div v-if="projectModal.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm" @click.self="projectModal.open=false">
+    <div class="w-[420px] max-w-[92vw] rounded-2xl border border-white/[0.08] bg-slate-900 shadow-2xl p-6">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center"><i data-lucide="folder-plus" class="w-4.5 h-4.5 text-indigo-300"></i></div>
+        <div><div class="font-display font-bold text-slate-100">新建项目</div><div class="text-[11px] text-slate-500">批次与任务将按项目隔离</div></div>
+      </div>
+      <div class="space-y-3">
+        <div><label class="text-[11px] text-slate-400 mb-1 block">项目名称 *</label>
+          <input v-model="projectModal.name" placeholder="例如：客户官网改版" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60"></div>
+        <div><label class="text-[11px] text-slate-400 mb-1 block">描述</label>
+          <textarea v-model="projectModal.description" rows="2" placeholder="项目用途 / 负责人 / 备注" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60 resize-none"></textarea></div>
+        <div><label class="text-[11px] text-slate-400 mb-1 block">标识色</label>
+          <div class="flex items-center gap-2">
+            <input type="color" v-model="projectModal.color" class="w-9 h-9 rounded-lg border border-white/10 bg-transparent cursor-pointer">
+            <span class="text-[11px] text-slate-500 font-mono">[[ projectModal.color ]]</span>
+          </div></div>
+        <div v-if="projectModal.error" class="px-3 py-2 rounded-lg border border-rose-500/30 bg-rose-500/10 text-[11px] text-rose-300">[[ projectModal.error ]]</div>
+        <div class="flex gap-2 pt-1">
+          <button @click="projectModal.open=false" class="flex-1 py-2 rounded-lg border border-white/[0.08] text-xs text-slate-400 hover:text-slate-200 transition-all">取消</button>
+          <button @click="createProject" :disabled="projectModal.busy" class="flex-1 py-2 rounded-lg ui-primary text-xs font-semibold text-white disabled:opacity-50 transition-all">[[ projectModal.busy ? '创建中…' : '创建项目' ]]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重命名项目弹窗 -->
+  <div v-if="renameModal.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm" @click.self="renameModal.open=false">
+    <div class="w-[420px] max-w-[92vw] rounded-2xl border border-white/[0.08] bg-slate-900 shadow-2xl p-6">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center"><i data-lucide="pencil" class="w-4 h-4 text-indigo-300"></i></div>
+        <div><div class="font-display font-bold text-slate-100">修改项目</div><div class="text-[11px] text-slate-500">重命名与描述更新</div></div>
+      </div>
+      <div class="space-y-3">
+        <div><label class="text-[11px] text-slate-400 mb-1 block">项目名称</label>
+          <input v-model="renameModal.name" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500/60"></div>
+        <div><label class="text-[11px] text-slate-400 mb-1 block">描述</label>
+          <textarea v-model="renameModal.description" rows="2" class="w-full bg-slate-950/80 border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500/60 resize-none"></textarea></div>
+        <div v-if="renameModal.error" class="px-3 py-2 rounded-lg border border-rose-500/30 bg-rose-500/10 text-[11px] text-rose-300">[[ renameModal.error ]]</div>
+        <div class="flex gap-2 pt-1">
+          <button @click="renameModal.open=false" class="flex-1 py-2 rounded-lg border border-white/[0.08] text-xs text-slate-400 hover:text-slate-200 transition-all">取消</button>
+          <button @click="saveRename" :disabled="renameModal.busy" class="flex-1 py-2 rounded-lg ui-primary text-xs font-semibold text-white disabled:opacity-50 transition-all">[[ renameModal.busy ? '保存中…' : '保存' ]]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑任务(单个: 名称 + 项目; 多个: 移动到项目) -->
+  <div v-if="taskEdit.open" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="taskEdit.open=false">
+    <form class="mt-modal" role="dialog" aria-modal="true" aria-labelledby="te-title" @submit.prevent="saveTaskEdit()">
+      <h3 id="te-title">[[ taskEdit.one ? '编辑任务' : '移动 ' + taskEdit.ids.length + ' 个任务' ]]</h3>
+      <p v-if="taskEdit.one">#[[ taskEdit.ids[0] ]] · 名称只改列表里的显示，不影响克隆内容；留空就用网页标题。</p>
+      <p v-else>移到另一个项目，克隆结果和部署都不变。</p>
+      <template v-if="taskEdit.one">
+        <label for="te-name">名称</label>
+        <input id="te-name" v-model="taskEdit.name" class="mt-input" maxlength="80" :placeholder="taskEdit.auto || '使用网页标题'">
+      </template>
+      <label for="te-proj">所属项目</label>
+      <select id="te-proj" v-model="taskEdit.project_id" class="mt-select">
+        <option v-if="!taskEdit.one" value="" disabled>选择项目…</option>
+        <option v-for="p in projects" :key="p.id" :value="p.id">[[ p.name ]]</option>
+      </select>
+      <div v-if="taskEdit.error" class="ui-hint lk-err">[[ taskEdit.error ]]</div>
+      <div class="flex justify-end gap-2 mt-2">
+        <button type="button" class="mt-btn" @click="taskEdit.open=false">取消</button>
+        <button type="submit" class="mt-btn primary" :disabled="taskEdit.busy || (!taskEdit.one && !taskEdit.project_id)">[[ taskEdit.busy ? '保存中…' : '保存' ]]</button>
+      </div>
+    </form>
+  </div>

@@ -1,0 +1,45 @@
+<div v-if="view==='scheduler'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <button class="dash-link" @click="navigate('schedule')">← 返回定时任务</button>
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">通知与运行历史</h1>
+        <div class="pg-meta">[[ schedules.length ]] 个计划<template v-if="schedNext"> · 下一次 [[ whenText(schedNext) ]]</template></div>
+      </div>
+      <button v-if="canWrite" type="button" class="mt-btn primary" @click="openSchedModal()"><i data-lucide="plus" class="w-4 h-4"></i>新建定时任务</button>
+    </div>
+
+    <section class="mt-panel">
+      <div v-if="schedules.length" class="mt-row sc-row mt-row-head"><span>计划</span><span>频率</span><span class="hide-sm">下次运行</span><span class="hide-sm">最近几次</span><span></span></div>
+      <div v-for="sc in schedules" :key="sc.id" class="mt-row sc-row" :class="sc.enabled ? '' : 'off'">
+        <div class="min-w-0">
+          <div class="text-[14px] text-slate-100 truncate">[[ sc.name ]]</div>
+          <div class="text-[12px] text-slate-500 truncate">[[ sc.urls.length ]] 个网址 · [[ sc.urls.map(u => u.replace(/^https?:\/\//, '').replace(/\/$/, '')).slice(0, 2).join('、') ]][[ sc.urls.length > 2 ? ' 等' : '' ]]</div>
+          <div v-if="sc.runs.length && sc.runs[0].changed != null" class="text-[12px] truncate" :class="sc.runs[0].changed || sc.runs[0].failed_sites ? 'text-amber-400' : 'text-slate-500'">最近一次：[[ sc.runs[0].changed ? sc.runs[0].changed + ' 个站点有变化' : '没有明显变化' ]][[ sc.runs[0].failed_sites ? '，' + sc.runs[0].failed_sites + ' 个失败' : '' ]][[ sc.webhook_set ? (sc.runs[0].notified ? ' · 已通知' : (sc.runs[0].notify_msg && sc.runs[0].notify_msg !== '未配置通知地址' && (sc.runs[0].changed || sc.runs[0].failed_sites || sc.notify === 'always') ? ' · 通知失败：' + sc.runs[0].notify_msg : '')) : '' ]]</div>
+        </div>
+        <div class="text-[13px] text-slate-300">[[ sc.rule ]]</div>
+        <div class="hide-sm text-[13px]" :class="sc.enabled ? 'text-slate-300' : 'text-slate-500'">[[ sc.enabled ? whenText(sc.next_run_at) : '已暂停' ]]</div>
+        <div class="hide-sm sc-runs">
+          <button type="button" @click="showBatch(r.batch_id)" :aria-label="'查看批次 #'+r.batch_id" v-for="r in sc.runs.slice(0, 6).reverse()"  :key="r.batch_id" class="sc-run" :class="runTone(r)"
+            :title="whenText(r.at) + ' · 成功 ' + (r.completed || 0) + ' / 失败 ' + (r.failed || 0) + (r.avg_score != null ? ' · 均分 ' + r.avg_score : '') + (r.changed ? ' · ' + r.changed + ' 个有变化' : '')"></button>
+          <span v-if="sc.runs.length && sc.runs[0].avg_score != null" class="sc-score" title="最近一次的平均还原度">[[ sc.runs[0].avg_score ]]</span>
+          <span v-if="!sc.runs.length" class="text-[12px] text-slate-500">还没运行过</span>
+        </div>
+        <div class="flex items-center justify-end gap-1">
+          <template v-if="canWrite">
+            <button type="button" class="sw" :class="sc.enabled ? 'on' : ''" role="switch" :aria-checked="sc.enabled ? 'true' : 'false'" :title="sc.enabled ? '暂停' : '启用'" @click="toggleSchedule(sc)"><span></span></button>
+            <button type="button" class="mt-icon" title="立即运行一次" aria-label="立即运行" @click="runScheduleNow(sc)"><i data-lucide="play" class="w-4 h-4"></i></button>
+            <button type="button" class="mt-icon" title="编辑" aria-label="编辑" @click="openSchedModal(sc)"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button type="button" class="mt-icon" title="删除" aria-label="删除" @click="deleteSchedule(sc)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </template>
+        </div>
+      </div>
+      <div v-if="schedLoaded && !schedules.length" class="pg-empty lg">
+        <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+        <div>按时间自动重新克隆一组网址，用来盯竞品和客户网站的变化。</div>
+        <button v-if="canWrite" type="button" class="mt-btn primary" @click="openSchedModal()">新建定时任务</button>
+      </div>
+    </section>
+
+  </div>
+</div>

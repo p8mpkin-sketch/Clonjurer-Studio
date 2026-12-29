@@ -1,0 +1,66 @@
+<div v-if="view==='docker'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">本地部署</h1>
+        <div class="pg-meta"><span class="live-dot" :class="dockerSummary.running ? 'on' : ''"></span>[[ dockerSummary.running ]] 个在线<template v-if="dockerSummary.stopped"> · [[ dockerSummary.stopped ]] 个已停止</template> · [[ docker.available ? '部署在本机(Docker)' : '部署在本机' ]]
+          <template v-if="dockerMeta.runtime && dockerMeta.runtime.state==='warming'"> · 正在准备运行环境</template></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button v-if="dockerSummary.stopped" type="button" class="mt-btn" @click="batchDocker('cleanup_stopped')">清理已停止</button>
+        <button v-if="canWrite && docker.list.length" type="button" class="mt-btn primary" @click="openDeployModal()"><i data-lucide="rocket" class="w-4 h-4"></i>部署站点</button>
+      </div>
+    </div>
+
+    <section class="mt-panel">
+      <div v-if="docker.list.length" class="mt-row dp-row mt-row-head"><span>站点</span><span>状态</span><span class="hide-sm">地址</span><span class="hide-sm">资源</span><span class="hide-sm">下线时间</span><span></span></div>
+      <div v-for="c in docker.list" :key="c.task_id" class="mt-row dp-row">
+        <div class="flex items-center gap-3 min-w-0">
+          <img v-if="!thumbErrs.has(c.task_id)" :src="'/api/tasks/' + c.task_id + '/thumb/cloned'" @error="thumbFail(c.task_id)" class="dp-thumb" alt=""><span v-else class="dp-thumb"></span>
+          <div class="min-w-0"><div class="text-[14px] text-slate-100 truncate">[[ c.domain || ('任务 #' + c.task_id) ]]</div><div class="text-[12px] text-slate-500">#[[ c.task_id ]] · [[ modeText(c.mode) ]]</div></div>
+        </div>
+        <div class="dp-state" :class="c.status">
+          <i v-if="c.status==='starting'" data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i><span v-else class="dot"></span>[[ deployStateText(c) ]]
+        </div>
+        <div class="hide-sm min-w-0">
+          <div v-if="c.url" class="flex items-center gap-1 min-w-0"><a :href="c.url" target="_blank" rel="noopener" class="dp-link truncate" :title="c.url">[[ c.url.replace(/^https?:\/\//, '') ]]</a>
+            <button type="button" class="mt-icon sm" title="复制地址" @click="copyText(c.url)"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button></div>
+          <span v-else class="text-[13px] text-slate-500">—</span>
+        </div>
+        <div class="hide-sm text-[12px] text-slate-500 tnums">[[ c.cpu ? (c.cpu + ' · ' + c.mem) : '—' ]]</div>
+        <div class="hide-sm text-[12px] tnums" :class="c.expires_in_s !== null && c.expires_in_s < 3600 ? 'text-amber-500' : 'text-slate-500'">[[ dockerTtlText(c) ]]
+          <button v-if="c.expires_at && canWrite" type="button" class="dash-link ml-1" @click="dockerExtend(c)">延长</button></div>
+        <div class="dp-acts flex items-center justify-end gap-0.5">
+          <a v-if="c.url" :href="c.url" target="_blank" rel="noopener" class="mt-icon" title="打开站点" aria-label="打开站点"><i data-lucide="external-link" class="w-4 h-4"></i></a>
+          <template v-if="canWrite">
+            <button v-if="c.status==='running'" type="button" class="mt-icon" title="重启" aria-label="重启" @click="dockerTaskAction(c.task_id,'restart')"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+            <button v-if="c.status==='running'" type="button" class="mt-icon" title="停止" aria-label="停止" @click="dockerTaskAction(c.task_id,'stop')"><i data-lucide="square" class="w-4 h-4"></i></button>
+            <button v-else-if="c.status!=='starting'" type="button" class="mt-icon" title="启动" aria-label="启动" @click="dockerTaskAction(c.task_id,'start')"><i data-lucide="play" class="w-4 h-4"></i></button>
+          </template>
+          <button type="button" class="mt-icon" title="日志" aria-label="日志" @click="openDockerDetail(c)"><i data-lucide="scroll-text" class="w-4 h-4"></i></button>
+          <button v-if="canWrite" type="button" class="mt-icon" title="下线并删除" aria-label="下线并删除" @click="dockerTaskAction(c.task_id,'remove')"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+        <div v-if="c.status==='failed' && c.last_error" class="dp-err">[[ c.last_error.split('\n')[0] ]]</div>
+      </div>
+      <div v-if="!docker.list.length" class="pg-empty lg">
+        <ico name="Container"/><strong>还没有运行中的站点</strong>
+        <span>[[ deployCandidates.length ? '选择已完成的工程，设置访问范围和运行时长。':'先在工作台保存一个网站，再从这里启动本地服务。' ]]</span>
+        <button v-if="canWrite" class="mt-btn primary" @click="deployCandidates.length ? openDeployModal() : cloneNew()">[[ deployCandidates.length?'选择工程':'去工作台' ]]</button>
+      </div>
+    </section>
+  </div>
+
+  <div v-if="dockerDetail" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" @click.self="dockerDetail=null">
+    <div class="mt-modal wide">
+      <div class="flex items-center gap-3">
+        <h3 class="flex-1 truncate">[[ dockerDetail.domain || ('任务 #' + dockerDetail.task_id) ]]</h3>
+        <button type="button" class="mt-icon" title="刷新日志" @click="loadDockerLogsTail()"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+        <button type="button" class="mt-icon" title="关闭" @click="dockerDetail=null"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p>[[ modeText(dockerDetail.mode) ]] · [[ dockerDetail.url || ('端口 ' + (dockerDetail.port || '—')) ]] · [[ dockerDetail.container_id || '' ]]</p>
+      <div ref="dockerLogBody" class="deploy-term h-[320px] overflow-y-auto overflow-x-hidden">
+        <div v-for="(ln, i) in dockerLogLines(docker.logs || '加载中…')" :key="i" :class="ln.cls">[[ ln.t ]]</div>
+      </div>
+    </div>
+  </div>
+</div>

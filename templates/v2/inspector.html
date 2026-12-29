@@ -1,0 +1,521 @@
+{% include 'v2/studio-result.html' %}
+{% include 'v2/artwork.html' %}
+<div v-else-if="view==='tasks' || view==='task'" class="flex-1 min-w-0 flex flex-col">
+      <!-- 项目上下文横幅(进入项目空间后) -->
+      <div v-if="currentProject && view==='task'" class="shrink-0 flex items-center gap-3 px-4 py-2 border-b border-white/[0.07]" >
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" :style="{ background: currentProject.color + '2e', border: '1px solid ' + currentProject.color + '66' }">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5" :style="{ color: currentProject.color }"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-slate-100">[[ currentProject.name ]] <span class="font-normal text-slate-500">· 项目空间</span></div>
+          <div class="text-[10px] text-slate-500 truncate max-w-[420px]">[[ currentProject.description || '暂无描述' ]]</div>
+        </div>
+        <div class="hidden md:flex items-center gap-2 ml-2">
+          <span class="px-2 py-1 rounded-md bg-slate-950/60 border border-white/[0.06] text-[10px] text-slate-400">批次 <b class="text-slate-200 tnums">[[ currentProject.batch_cnt ]]</b></span>
+          <span class="px-2 py-1 rounded-md bg-slate-950/60 border border-white/[0.06] text-[10px] text-slate-400">任务 <b class="text-slate-200 tnums">[[ currentProject.task_cnt ]]</b></span>
+          <span class="px-2 py-1 rounded-md bg-slate-950/60 border border-white/[0.06] text-[10px] text-slate-400">成功 <b class="text-emerald-300 tnums">[[ currentProject.ok_cnt ]]</b></span>
+          <span v-if="currentProject.fail_cnt" class="px-2 py-1 rounded-md bg-slate-950/60 border border-white/[0.06] text-[10px] text-slate-400">失败 <b class="text-rose-400 tnums">[[ currentProject.fail_cnt ]]</b></span>
+          <span class="px-2 py-1 rounded-md bg-slate-950/60 border border-white/[0.06] text-[10px] text-slate-400">平均还原度 <b :class="avgClass(currentProject.avg_score)" class="tnums">[[ currentProject.avg_score != null ? currentProject.avg_score.toFixed(1) : '—' ]]</b></span>
+          <button v-if="projLlm.id === currentProject.id && projLlm.totals" type="button" class="llm-chip px-2 py-1 rounded-md bg-slate-950/60 border border-white/[0.06] text-[10px] text-slate-400" @click="openProjLlm(currentProject)" title="看这个项目的模型消耗明细">近 30 天模型消耗 <b class="text-slate-200 tnums">[[ projLlm.totals.calls ? llmMoney(projLlm.totals.cost) : '—' ]]</b><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+        </div>
+        <div class="flex-1"></div>
+        <button @click="switchView('dashboard')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/[0.08] text-[10.5px] text-slate-400 hover:text-slate-100 transition-all">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>返回总览
+        </button>
+        <button @click="currentProjectId=''" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/[0.08] text-[10.5px] text-slate-400 hover:text-rose-300 transition-all">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>看全部项目
+        </button>
+      </div>
+      <!-- 任务详情头: 左=是谁/状态/还原度, 右=一个主操作(部署或访问) + 次要操作 -->
+      <div v-if="view==='task' && selectedTask" class="task-head shrink-0 flex flex-wrap items-center gap-3 px-4 py-3 border-b border-white/[0.07] bg-slate-900/60">
+        <button @click="navigate(taskReturn)" aria-label="返回任务列表" class="flex items-center justify-center w-8 h-8 rounded-lg border border-white/[0.10] text-slate-400 hover:text-white transition-all">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </button>
+        <span class="w-6 h-6 rounded-md inline-flex items-center justify-center text-[10px] font-bold text-white shrink-0" v-html="favBadge(selectedTask)"></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-semibold text-slate-100 truncate max-w-[420px]" :title="taskTitle(selectedTask)">[[ taskTitle(selectedTask) ]]</h1>
+            <span class="px-2 py-0.5 rounded-full border text-[12px] whitespace-nowrap" :class="selectedTask.warning && !selectedTask.active ? 'matrix-review' : statusBadge(selectedTask.status)">[[ selectedTask.warning && !selectedTask.active ? '需核对' : statusText(selectedTask.status) ]]</span>
+          </div>
+          <div class="text-[12px] text-slate-500 truncate max-w-[520px]" :title="taskKindLine(selectedTask)">#[[ selectedTask.id ]] · [[ taskKindLine(selectedTask) ]]</div>
+        </div>
+        <div v-if="selectedTask.similarity_score != null" class="flex items-baseline gap-1 pl-3 ml-1 border-l border-white/[0.08]" :title="isReqFit(selectedTask) ? '页面对照需求验收清单的符合程度' : '克隆站与原站的视觉还原度'">
+          <span class="text-[12px] text-slate-500">[[ scoreLabel(selectedTask) ]]</span>
+          <span class="serif-num text-[34px] leading-none" :class="selectedTask.similarity_score >= 85 ? 'text-slate-100' : 'text-amber-400'">[[ Number(selectedTask.similarity_score).toFixed(1) ]]</span>
+        </div>
+        <div v-if="taskKind(selectedTask)==='clone' && selectedTask.stats && selectedTask.stats.interaction_check && selectedTask.stats.interaction_check.checked" class="flex items-baseline gap-1 pl-3 ml-1 border-l border-white/[0.08]" :title="interactionTip(selectedTask)">
+          <span class="text-[12px] text-slate-500">交互可用</span>
+          <span class="serif-num text-[22px] leading-none" :class="(selectedTask.stats.interaction_check.failed || []).length ? 'text-amber-400' : 'text-slate-100'">[[ selectedTask.stats.interaction_check.ok ]]<span class="text-[13px] text-slate-500">/[[ selectedTask.stats.interaction_check.checked ]]</span></span>
+          <span v-if="selectedTask.stats.interaction_penalty" class="text-[11px] text-amber-400 pl-0.5">扣[[ selectedTask.stats.interaction_penalty ]]</span>
+        </div>
+        <div v-if="!isGenTask(selectedTask) && taskTokens.id === selectedTask.id && taskTokens.calls" class="flex items-baseline gap-1 pl-3 ml-1 border-l border-white/[0.08]"
+          :title="'本任务调用大模型 ' + taskTokens.calls + ' 次 · ' + taskTokens.total.toLocaleString() + ' token' + (taskTokens.unpriced ? ' · 含未定价调用' : '') + '\n' + taskTokens.rows.map(r => (r.step || r.kind_label) + ' · ' + r.model + '：' + llmMoney(r.cost, false, false, taskTokens.currency)).join('\n')">
+          <span class="text-[12px] text-slate-500">模型消耗</span>
+          <span class="serif-num text-[22px] leading-none text-slate-100">[[ llmMoney(taskTokens.cost, false, false, taskTokens.currency) ]]</span>
+          <span class="text-[12px] text-slate-500 tnums pl-0.5">[[ fmtTokens(taskTokens.total) ]] token</span>
+        </div>
+        <div class="flex-1"></div>
+        <template v-if="isGenTask(selectedTask)">
+          <button class="mt-btn" type="button" @click="$refs.creationDialog.showModal()"><ico name="Sparkles" :size="15"/>创作记录<template v-if="creationData.total"> · [[ fmtTokens(creationData.total) ]] Token</template></button>
+          <dialog class="cr-dialog" ref="creationDialog" aria-label="创作记录" @click.self="$refs.creationDialog.close()">
+            <div>
+              <button class="mt-btn" autofocus aria-label="关闭创作记录" @click="$refs.creationDialog.close()"><ico name="X" :size="16"/></button>
+              {% include 'v2/creation-record.html' %}
+            </div>
+          </dialog>
+        </template>
+        <!-- 操作按主次: 主按钮下载, 次按钮部署, 其余进「更多」; 失败/运行中不显示交付操作(失败只在下方给一个「重试」) -->
+        <div v-if="['completed','partial'].includes(selectedTask.status)" class="flex flex-wrap items-center gap-2">
+          <button v-if="selectedTask.zip_path" @click="downloadZip(selectedTask)" class="flex items-center gap-1.5 h-8 px-3.5 rounded-lg ui-primary text-white text-[13px] font-medium transition-all" title="下载可运行的网站工程(ZIP)">
+            <i data-lucide="download" class="w-4 h-4"></i>下载
+          </button>
+          <template v-if="dockerInfo && dockerInfo.status==='running'">
+            <div v-if="dockerInfo.url" class="dep-addr">
+              <span class="dep-dot"></span><span class="hidden md:inline text-slate-500">已部署</span>
+              <a :href="dockerInfo.url" target="_blank" rel="noopener" :title="'打开 ' + dockerInfo.url" class="dep-link">[[ dockerInfo.url.replace(/^https?:\/\//, '') ]]</a>
+              <button type="button" class="dep-copy" @click="copyText(dockerInfo.url)" title="复制访问地址" aria-label="复制访问地址"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+              <a :href="dockerInfo.url" target="_blank" rel="noopener" class="dep-copy" title="在新窗口打开" aria-label="在新窗口打开"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
+            </div>
+          </template>
+          <button v-else-if="dockerInfo && dockerInfo.status==='starting'" disabled
+            class="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-white/[0.10] text-[13px] text-slate-300 opacity-80">
+            <i data-lucide="loader" class="w-4 h-4 animate-spin"></i>部署中 · [[ dockerInfo.step || '启动' ]]
+          </button>
+          <button v-else @click="openDeployModal(selectedTask)" :disabled="docker.busy || !canWrite" title="选择本机部署方式和访问范围"
+            class="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-white/[0.10] text-[13px] text-slate-200 hover:border-white/[0.2] disabled:opacity-60 transition-all">
+            <i data-lucide="rocket" class="w-4 h-4"></i>[[ docker.busy ? '提交中…' : '部署' ]]
+          </button>
+          <div class="relative">
+            <button type="button" @click="headMore = !headMore" class="flex items-center gap-1 h-8 px-2.5 rounded-lg border border-white/[0.10] text-[13px] text-slate-300 hover:text-white transition-all" :aria-expanded="headMore" aria-label="更多操作">
+              更多<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+            <div v-if="headMore" class="fixed inset-0 z-[60]" @click="headMore = false"></div>
+            <div v-if="headMore" class="head-menu z-[61]" role="menu">
+              <button v-if="taskKind(selectedTask)==='clone' && selectedTask.has_cloned_preview" type="button" role="menuitem" @click="headMore=false;openCompare(selectedTask)">打开还原对比</button>
+              <a v-if="selectedTask.has_generate_report" role="menuitem" @click="headMore=false" :href="'/api/v4/generate/'+selectedTask.id+'/report'" :download="'report-'+selectedTask.id+'.json'">下载生成报告</a>
+              <button v-if="canWrite && !selectedTask.active" type="button" role="menuitem" @click="headMore = false; rebuild(selectedTask)" ><i data-lucide="rotate-cw" class="w-4 h-4"></i>重新运行</button>
+              <button v-if="canWrite && dockerInfo && dockerInfo.status==='running'" type="button" role="menuitem" @click="headMore = false; dockerAction('stop')"><i data-lucide="square" class="w-4 h-4"></i>停止部署</button>
+              <button type="button" role="menuitem" @click="headMore = false; openNewWindow('/preview/' + selectedTask.id + '/')"><i data-lucide="external-link" class="w-4 h-4"></i>新窗口打开预览</button>
+              <template v-if="canWrite">
+                <hr>
+                <button type="button" role="menuitem" @click="headMore = false; openTaskEdit([selectedTask])"><i data-lucide="pencil" class="w-4 h-4"></i>编辑名称和项目</button>
+                <button type="button" role="menuitem" class="danger" @click="headMore = false; deleteTasks([selectedTask])"><i data-lucide="trash-2" class="w-4 h-4"></i>删除任务</button>
+              </template>
+            </div>
+          </div>
+        </div>
+        <div v-else-if="selectedTask.status !== 'running' && canWrite" class="relative">
+          <button type="button" @click="headMore = !headMore" class="flex items-center gap-1 h-8 px-2.5 rounded-lg border border-white/[0.10] text-[13px] text-slate-300 hover:text-white transition-all" :aria-expanded="headMore" aria-label="更多操作">
+            更多<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+          </button>
+          <div v-if="headMore" class="fixed inset-0 z-[60]" @click="headMore = false"></div>
+          <div v-if="headMore" class="head-menu z-[61]" role="menu">
+            <button type="button" role="menuitem" @click="headMore = false; openTaskEdit([selectedTask])"><i data-lucide="pencil" class="w-4 h-4"></i>编辑名称和项目</button>
+            <button type="button" role="menuitem" class="danger" @click="headMore = false; deleteTasks([selectedTask])"><i data-lucide="trash-2" class="w-4 h-4"></i>删除任务</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="view==='task' && selectedTask?.zip_path && selectedTask.clone_options?.offline_demo"
+           class="shrink-0 px-4 py-2 text-[13px] text-slate-300 border-b border-white/[0.07]" role="status">
+        <template v-if="selectedTask.has_local_project">已打包本机交互版。下载并解压，运行工程内的 <code>run.sh</code> 或 <code>run.bat</code>，用本机地址打开。在线预览显示快照。</template>
+        <template v-else-if="selectedTask.has_offline_demo">ZIP 含旧版演示附件，可通过项目中的 <code>tools/play_demo.py</code> 播放。</template>
+        <template v-else>此页仅生成了快照，未附加交互演示。原因请查看任务日志。</template>
+      </div>
+
+      {% include 'v2/studio-group.html' %}
+      <!-- 克隆实时进度: 阶段用时 / 预计剩余 / 最新日志 -->
+      <div v-if="view==='task' && selectedTask && ['running','pending','failed'].includes(selectedTask.status)" class="run-panel" :class="selectedTask.status">
+        <div class="run-panel-head">
+          <template v-if="selectedTask.status==='running'">
+            <b class="tnums">[[ selectedTask.progress || 0 ]]%</b>
+            <span>[[ stageText(selectedTask.stage) ]]</span>
+            <span v-if="liveById[selectedTask.id]" class="ml-auto tnums text-slate-500">已用 [[ fmtDur(liveById[selectedTask.id].elapsed_s) ]]<template v-if="liveById[selectedTask.id].eta_s != null"> · [[ etaText(liveById[selectedTask.id].eta_s) ]]</template></span>
+          </template>
+          <template v-else-if="selectedTask.status==='pending'"><b>排队中</b><span v-if="live.pending.findIndex(p => p.id === selectedTask.id) >= 0">前面还有 [[ live.pending.findIndex(p => p.id === selectedTask.id) ]] 个</span></template>
+          <template v-else><b class="text-rose-500">[[ humanError(selectedTask).title ]]</b><span class="truncate text-slate-400">[[ humanError(selectedTask).advice ]]</span>
+            <button v-if="canWrite" type="button" class="mt-btn ml-auto" @click="rebuild(selectedTask)"><i data-lucide="rotate-cw" class="w-4 h-4"></i>重试</button></template>
+        </div>
+        <div class="run-track">
+          <div v-for="st in liveSteps(liveById[selectedTask.id] || selectedTask, isGenTask(selectedTask))" :key="st.name" class="run-step" :class="selectedTask.status==='failed' && st.state==='active' ? 'bad' : st.state">
+            <span class="bar"><i :style="st.state==='active' && selectedTask.status==='running' ? { width: Math.min(96, 20 + (st.secs || 0) * 3) + '%' } : {}"></i></span>
+            <span class="nm">[[ st.name ]]</span><span class="sec tnums">[[ st.secs ? fmtDur(st.secs) : '' ]]</span>
+          </div>
+        </div>
+        <live-code v-if="selectedTask.status==='running' && isGenTask(selectedTask)" :key="'lc' + selectedTask.id" :task-id="selectedTask.id" :logs="taskLogs(selectedTask.id, 80)"
+          :stage="selectedTask.stage || '准备中'" :pct="selectedTask.progress || 0"
+          :elapsed="liveById[selectedTask.id] ? fmtDur(liveById[selectedTask.id].elapsed_s) : ''"></live-code>
+        <details v-if="selectedTask.status==='failed' && selectedTask.error_msg" class="run-tech"><summary>技术详情</summary><pre>[[ selectedTask.error_msg ]]</pre></details>
+        <div v-if="taskLogs(selectedTask.id, 4).length && !(selectedTask.status==='running' && isGenTask(selectedTask))" class="run-log">
+          <div v-for="(l, i) in taskLogs(selectedTask.id, 4)" :key="i" :class="l.level === 'ERROR' ? 'err' : ''"><span>[[ l.time ]]</span>[[ l.message ]]</div>
+        </div>
+      </div>
+
+      <!-- 界面生成: 需求验收清单(需求符合度的逐条依据) -->
+      <!-- 验收: 标题下一行摘要, 完整清单在右侧抽屉里看, 不占用预览区 -->
+      <div v-if="view==='task' && selectedTask && fitDetail(selectedTask)" class="fit-panel">
+        <button type="button" class="fit-bar" @click="fitDrawer = true" title="查看完整验收清单">
+          <span class="fit-title">验收清单</span>
+          <span class="fit-count tnums" title="满足 = 完全做到；部分 = 做到了但有瑕疵或现有证据确认不了">[[ fitDetail(selectedTask).items.filter(i => i.verdict === 'yes').length ]] 满足<template v-if="fitDetail(selectedTask).items.filter(i => i.verdict === 'partial').length"> · [[ fitDetail(selectedTask).items.filter(i => i.verdict === 'partial').length ]] 部分</template><i>/</i>[[ fitDetail(selectedTask).items.length ]] 条</span>
+          <span class="fit-stats tnums">
+            <span v-if="fitDetail(selectedTask).fidelity && fitDetail(selectedTask).fidelity.score != null">原图相似度 <b>[[ Math.round(fitDetail(selectedTask).fidelity.score) ]]</b></span>
+            <span>运行健康 <b>[[ Math.round(fitDetail(selectedTask).health * 100) ]]%</b></span>
+            <span>设计 <b>[[ (fitDetail(selectedTask).design * 10).toFixed(1) ]]</b></span>
+          </span>
+          <span class="fit-stats fit-stats-end tnums">
+            <span v-if="fitGen(selectedTask)">[[ fitGen(selectedTask).rounds.length ]] 轮</span>
+            <span v-if="fitGen(selectedTask)">模型用时 [[ fmtDur(fitGen(selectedTask).llm_seconds) ]]</span>
+            <span v-if="taskTokens.id === selectedTask.id && taskTokens.total">Token <b>[[ fmtTokens(taskTokens.total) ]]</b></span>
+          </span>
+          <span class="fit-open">验收详情<i data-lucide="panel-right-open" class="w-3.5 h-3.5"></i></span>
+        </button>
+        <div v-if="fitDrawer" class="fit-mask" @click.self="fitDrawer = false" @keydown.esc="fitDrawer = false">
+        <aside class="fit-drawer" role="dialog" aria-label="验收清单">
+          <header class="fit-drawer-head">
+            <div><b>验收清单</b><span class="tnums">[[ fitDetail(selectedTask).items.filter(i => i.verdict === 'yes').length ]] / [[ fitDetail(selectedTask).items.length ]] 满足 · [[ scoreLabel(selectedTask) ]] [[ Number(selectedTask.similarity_score).toFixed(1) ]]</span></div>
+            <button type="button" class="fit-close" @click="fitDrawer = false" aria-label="关闭">×</button>
+          </header>
+          <div class="fit-drawer-body">
+        <p v-if="fitGen(selectedTask) && fitGen(selectedTask).brief && fitGen(selectedTask).brief.summary" class="fit-note">[[ fitGen(selectedTask).kind === 'screenshot' ? '截图理解' : '需求理解' ]]：[[ fitGen(selectedTask).brief.summary ]]</p>
+        <ul class="fit-list">
+          <li v-for="it in fitDetail(selectedTask).items" :key="it.id" :class="it.verdict">
+            <span class="fit-mark">[[ ({yes: '满足', partial: '部分', no: '未满足'})[it.verdict] || '未验收' ]]</span>
+            <span class="fit-text">[[ it.text ]]<em v-if="it.must">用户要求</em></span>
+            <span class="fit-why">[[ it.gate || it.evidence ]]</span>
+          </li>
+        </ul>
+        <p v-for="c in fitDetail(selectedTask).caps" :key="c.reason" class="fit-note warn">分数封顶 [[ c.max ]]：[[ c.reason ]]</p>
+        <p v-if="fitDetail(selectedTask).review_mode !== 'vision'" class="fit-note warn">[[ fitDetail(selectedTask).review_mode === 'text' ? '当前模型未通过看图自检，本次验收只依据页面源码和浏览器体检数据，外观类条目可信度较低。' : '本次未经模型验收，分数只依据浏览器体检数据。' ]]</p>
+        <p v-for="(d, i) in (fitGen(selectedTask) ? fitGen(selectedTask).remaining_defects || [] : [])" :key="'d' + i" class="fit-note warn">仍存在：[[ d ]]</p>
+        <div v-if="taskTokens.id === selectedTask.id && taskTokens.rows.length" class="fit-tokens">
+          <div class="fit-tokens-head">模型消耗<span class="tnums">[[ taskTokens.calls ]] 次调用 · 输入 [[ fmtTokens(taskTokens.tokens_in) ]] · 输出 [[ fmtTokens(taskTokens.tokens_out) ]] · 估算 [[ llmMoney(taskTokens.cost, false, false, taskTokens.currency) ]]<template v-if="taskTokens.unpriced">（含未定价调用）</template></span></div>
+          <table class="tnums">
+            <thead><tr><th>步骤</th><th>模型</th><th>调用</th><th>输入</th><th>输出</th><th>费用</th></tr></thead>
+            <tbody><tr v-for="(r, i) in taskTokens.rows" :key="i"><td>[[ r.step || r.kind_label || r.kind ]]</td><td>[[ r.model ]]</td><td>[[ r.calls ]]</td><td>[[ r.tokens_in.toLocaleString() ]]</td><td>[[ r.tokens_out.toLocaleString() ]]</td><td>[[ r.unpriced && !r.cost ? '未定价' : llmMoney(r.cost, false, false, taskTokens.currency) ]]</td></tr></tbody>
+          </table>
+        </div>
+          </div>
+        </aside>
+        </div>
+      </div>
+
+      <!-- 定时/重复克隆: 与上次成功克隆相比变了什么 -->
+      <div v-if="view==='task' && selectedTask && selectedTask.stats && selectedTask.stats.change_since_last && selectedTask.stats.change_since_last.prev_task_id" class="shrink-0 flex items-center gap-2 px-4 py-1.5 text-[12px] border-b border-white/[0.06] bg-slate-900/40">
+        <i data-lucide="git-compare" class="w-3.5 h-3.5 text-slate-500"></i>
+        <span class="text-slate-300">[[ selectedTask.stats.change_since_last.verdict || '与上次相比有变化' ]]</span>
+        <span v-if="selectedTask.stats.change_since_last.area_pct != null" class="tnums text-slate-500">· 变化约 [[ Number(selectedTask.stats.change_since_last.area_pct).toFixed(1) ]]%</span>
+      </div>
+
+      <!-- Tabs -->
+      <div v-if="view==='task' && detailTabs.length > 1" class="h-11 shrink-0 border-b border-white/[0.07] flex items-end gap-1 px-3 overflow-x-auto whitespace-nowrap">
+        <button :aria-pressed="activeTab===tab.id" v-for="tab in detailTabs" :key="tab.id" @click="tabClick(tab.id)"
+          :class="activeTab===tab.id ? 'text-slate-100 border-slate-100' : 'text-slate-500 border-transparent hover:text-slate-200'"
+          class="v-inspect-tab flex items-center gap-1.5 px-3 h-11 text-[13px] font-medium border-b-2 -mb-px transition-colors">
+          <i :data-lucide="tab.icon" class="w-3.5 h-3.5"></i>[[ tab.label ]]
+        </button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-4 sm:px-8">
+
+        {% include 'v2/matrix.html' %}
+
+        <!-- ============ Tab 2: 双屏对比与响应式沙盒预览器 ============ -->
+        <div v-if="activeTab==='sandbox'" class="h-full flex flex-col gap-3">
+          <div v-if="previewTask && ['completed','partial'].includes(previewTask.status)" class="flex flex-wrap items-center gap-2">
+            <!-- 对比入口统一在这一组: 克隆任务 克隆站/并排/卷帘/差异; 截图生成 产出/并排/卷帘/差异(对照原图); 文字生成 页面/代码 -->
+            <div class="ui-seg" role="group">
+              <button @click="previewMode='single'" :aria-pressed="previewMode==='single'">[[ previewTask && taskKind(previewTask) === 'clone' ? '克隆站' : (previewTask && taskKind(previewTask) === 'shot' ? '产出' : '页面') ]]</button>
+              <template v-if="previewTask && taskKind(previewTask) !== 'text'">
+                <button @click="previewMode='compare'" :aria-pressed="previewMode==='compare'">并排</button>
+                <button @click="previewMode='overlay'" :aria-pressed="previewMode==='overlay'">卷帘</button>
+                <button @click="previewMode='diff'" :aria-pressed="previewMode==='diff'">差异</button>
+              </template>
+              <button v-else-if="previewTask" @click="previewMode='code'; loadPreviewCode(previewTask)" :aria-pressed="previewMode==='code'">代码</button>
+            </div>
+            <select v-model="previewWidth" class="sm:hidden mt-select h-8 text-[13px]" aria-label="预览宽度">
+              <option value="full">桌面 1440</option><option value="tablet">平板 768</option><option value="mobile">手机 390</option>
+            </select>
+            <div class="ui-seg hidden sm:inline-flex" role="group">
+              <button @click="previewWidth='full'" :aria-pressed="previewWidth==='full'">桌面 1440</button>
+              <button @click="previewWidth='tablet'" :aria-pressed="previewWidth==='tablet'">平板 768</button>
+              <button @click="previewWidth='mobile'" :aria-pressed="previewWidth==='mobile'">手机 390</button>
+            </div>
+            <span v-if="previewScale < 0.995 && ['single','compare','overlay'].includes(previewMode)" class="text-[12px] text-slate-500 tnums whitespace-nowrap" title="页面按真实宽度排版，容器不够宽时整体等比缩小显示">按 [[ Math.round(previewScale * 100) ]]% 显示</span>
+            <div v-if="previewMode==='compare' && previewTask && taskKind(previewTask) === 'clone'" class="fade-in">
+              <div class="ui-seg" role="group">
+              <button @click="origView='shot'" :aria-pressed="origView==='shot'" title="克隆时拍下的原站整页截图，评分就是拿它比的">原站截图</button>
+              <button @click="origView='live'" :aria-pressed="origView==='live'" title="直接加载原站；很多网站禁止被嵌入，会显示空白">原站实时</button>
+            </div>
+            </div>
+            <div class="flex-1"></div>
+            <button v-if="canWrite && previewTask" @click="openHotpatch" class="hidden sm:flex items-center gap-1.5 h-8 px-3 rounded-lg border border-white/[0.10] text-[13px] text-slate-300 hover:text-white transition-all" title="直接改克隆站的 CSS，即时生效"><i data-lucide="paintbrush" class="w-4 h-4"></i><span class="ui-btn-label">改样式</span></button>
+            <button v-if="previewTask" @click="openNewWindow('/preview/' + previewTask.id + '/')" class="hidden sm:flex items-center gap-1.5 h-8 px-3 rounded-lg border border-white/[0.10] text-[13px] text-slate-300 hover:text-white transition-all"><i data-lucide="external-link" class="w-4 h-4"></i><span class="ui-btn-label">新窗口</span></button>
+          </div>
+
+          <div v-if="!previewTask" class="flex-1 flex flex-col items-center justify-center gap-3 text-slate-600">
+            <i data-lucide="app-window" class="w-10 h-10 opacity-40"></i>
+            <div class="text-xs">在任务矩阵点击【沙盒预览】选择一个已完成的任务</div>
+          </div>
+          <div v-else-if="['running','pending'].includes(previewTask.status) || (previewTask.status==='failed' && !previewTask.zip_path)" class="flex-1 pg-empty lg">
+            <i :data-lucide="previewTask.status==='failed' ? 'image' : 'loader'" class="w-6 h-6" :class="previewTask.status==='failed' ? '' : 'animate-spin'"></i>
+            <div>[[ previewTask.status==='failed' ? (taskKind(previewTask) === 'clone' ? '这次克隆没有产出页面' : '这次生成没有产出页面') + '，点上方「重试」再来一次' : (taskKind(previewTask) === 'clone' ? '克隆完成后这里显示预览' : '页面写完并通过体检后这里显示预览') ]]</div>
+          </div>
+
+          <div v-else-if="previewMode==='single'" class="flex-1 min-h-0 panel rounded-xl overflow-hidden p-2 flex">
+            <pv-scale :width="previewNominal" fill @scale="previewScale = $event">
+              <iframe title="工程实时预览" :src="previewSrc(previewTask.id)" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                class="sandbox-frame block w-full rounded-lg ring-1 ring-black/5"></iframe>
+            </pv-scale>
+          </div>
+
+          <div v-else-if="previewMode==='compare'" class="flex-1 min-h-0 grid grid-cols-2 gap-3">
+            <div class="flex flex-col min-h-0 panel rounded-xl overflow-hidden p-2">
+              <div class="text-[10px] font-mono text-slate-500 px-1 pb-1.5 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span><template v-if="taskKind(previewTask) === 'clone'">原站 [[ previewTask.domain ]][[ origView==='live' ? ' · 实时' : ' · 截图' ]]</template><template v-else>原图</template></div>
+              <div v-if="origView==='live' && taskKind(previewTask) === 'clone'" class="flex-1 min-h-0 flex">
+                <pv-scale :width="previewNominal" fill @scale="previewScale = $event">
+                  <iframe title="原始页面" :src="previewTask.target_url" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                    class="sandbox-frame block w-full rounded-lg ring-1 ring-black/5"></iframe>
+                </pv-scale>
+              </div>
+              <div v-else class="flex-1 min-h-0 overflow-auto custom-scroll">
+                <pv-scale :width="previewNominal">
+                  <img :src="origShotUrl" alt="原站全页截图" class="block w-full rounded-lg ring-1 ring-black/5 bg-white">
+                </pv-scale>
+              </div>
+            </div>
+            <div class="flex flex-col min-h-0 panel rounded-xl overflow-hidden p-2" style="border-color:rgba(99,102,241,.3)">
+              <div class="text-[10px] font-mono text-indigo-300 px-1 pb-1.5 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400 "></span>[[ taskKind(previewTask) === 'clone' ? '克隆站' : '产出' ]]</div>
+              <div class="flex-1 min-h-0 flex">
+                <pv-scale :width="previewNominal" fill @scale="previewScale = $event">
+                  <iframe title="工程实时预览" :src="previewSrc(previewTask.id)" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                    class="sandbox-frame block w-full rounded-lg ring-1 ring-black/5"></iframe>
+                </pv-scale>
+              </div>
+            </div>
+          </div>
+
+          <!-- 差异: 一句结论 + 差别区域画框, 点框/点条目滚动定位 -->
+          <div v-else-if="previewMode==='diff'" class="flex-1 min-h-0 panel rounded-xl flex flex-col overflow-hidden">
+            <div class="diff-head">
+              <template v-if="diffInfo.loading">正在比较…</template>
+              <template v-else-if="diffInfo.error">[[ diffInfo.error ]]</template>
+              <template v-else>
+                <b>[[ diffVerdict ]]</b>
+                <span class="text-slate-500">· 越亮的地方与[[ diffRef ]]差别越大</span>
+                <span class="diff-chips">
+                  <button v-for="(r, i) in diffInfo.regions" :key="i" type="button" :class="diffSel === i ? 'on' : ''" @click="diffFocus(i)">[[ i + 1 ]]</button>
+                </span>
+              </template>
+            </div>
+            <div ref="diffScroll" class="flex-1 min-h-0 overflow-auto custom-scroll p-3">
+              <div class="diff-stage">
+                <img :src="'/api/tasks/' + previewTask.id + '/screenshots/diff'" alt="差异图" class="block w-full rounded-lg ring-1 ring-black/5 bg-white"
+                  @error="diffInfo.imgErr = true">
+                <button v-for="(r, i) in diffInfo.regions" :key="'b' + i" type="button" class="diff-box" :class="diffSel === i ? 'on' : ''"
+                  :ref="el => { if (el) diffBoxEls[i] = el }" @click="diffSel = i"
+                  :style="{ left: (r.x * 100) + '%', top: (r.y * 100) + '%', width: (r.w * 100) + '%', height: (r.h * 100) + '%' }"
+                  :aria-label="'差别区域 ' + (i + 1)"><span>[[ i + 1 ]]</span></button>
+              </div>
+              <div v-if="diffInfo.imgErr" class="pg-empty">这个任务没有差异图</div>
+            </div>
+          </div>
+          <!-- 文字生成: 看源码 -->
+          <div v-else-if="previewMode==='code'" class="flex-1 min-h-0 lc" style="height:auto">
+            <div class="lc-head"><b>index.html</b><span class="lc-meta">[[ previewCode.loading ? '读取中…' : (previewCode.text.length / 1000).toFixed(1) + 'k 字符' ]]</span></div>
+            <pre class="lc-code" style="padding:10px 14px"><code v-html="previewCodeHtml()"></code></pre>
+          </div>
+
+          <!-- 滑动卷帘重叠对比: 底层克隆站实时 iframe, 上层原站全页截图 -->
+          <div v-else-if="previewMode==='overlay'" class="flex-1 min-h-0 panel rounded-xl p-2 flex flex-col gap-2 fade-in" style="border-color:rgba(217,70,239,.3)">
+            <div class="text-[10px] font-mono text-fuchsia-300 px-1 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400 "></span>
+              卷帘对比 · 左侧 <span class="text-slate-400">[[ taskKind(previewTask) === 'clone' ? '原站截图' : '原图' ]]</span> / 右侧 <span class="text-indigo-300">[[ taskKind(previewTask) === 'clone' ? '克隆站' : '产出' ]]</span> · 位置 <span class="tnums">[[ overlayPos ]]%</span>
+            </div>
+            <div class="flex-1 min-h-0 relative overflow-auto custom-scroll bg-slate-950/60">
+              <pv-scale :width="previewNominal" @scale="previewScale = $event">
+                <div class="relative w-full">
+                  <iframe title="工程实时预览" :src="previewSrc(previewTask.id)" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                    class="absolute inset-0 w-full h-full border-0 bg-white"></iframe>
+                  <img :src="origShotUrl" alt="原站截图叠加层"
+                    class="relative block w-full h-auto pointer-events-none"
+                    :style="{clipPath: 'inset(0 ' + (100 - overlayPos) + '% 0 0)'}">
+                  <div class="absolute top-0 bottom-0 w-[2px] bg-fuchsia-400 pointer-events-none" :style="{ left: overlayPos + '%' }"></div>
+                </div>
+              </pv-scale>
+            </div>
+            <input type="range" min="0" max="100" v-model.number="overlayPos" class="accent-fuchsia-500 cursor-pointer">
+          </div>
+        </div>
+
+        <!-- ============ Tab 3: Mock API 与静态资产审查器 ============ -->
+        <div v-if="activeTab==='inspector'" class="insp-scope h-full flex flex-col gap-3">
+          <div v-if="!selectedTask" class="flex-1 flex flex-col items-center justify-center gap-3 text-slate-600">
+            <i data-lucide="file-search" class="w-10 h-10 opacity-40"></i>
+            <div class="text-xs">在任务矩阵点击【审查资产与API】选择一个任务</div>
+          </div>
+          <template v-else>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <i data-lucide="satellite" class="w-3.5 h-3.5 text-cyan-400"></i>
+              查看 <span class="font-mono text-slate-200">[[ selectedTask.domain ]]</span>
+              <button v-if="canWrite" class="mt-btn v-target" @click="mockGen.taskId=selectedTask.id;navigate('mockgen')"><ico name="Database" :size="15"/>模拟数据</button>
+            </div>
+            <div class="v-tree flex-1 min-h-0 grid grid-cols-[300px_1fr] gap-3">
+              <!-- 左: 接口列表 + 资产树 -->
+              <div class="min-h-0 panel rounded-xl overflow-y-auto custom-scroll p-2 space-y-1">
+                <div class="text-[10px] font-semibold text-slate-400 px-1 py-1 flex items-center gap-1.5">
+                  <i data-lucide="braces" class="w-3 h-3 text-cyan-400"></i>接口 ([[ mockEntries.length ]])
+                </div>
+                <button v-for="(m, i) in mockEntries" :key="i" @click="selectMock(i)"
+                  :class="mockIndex===i && !mockCreating ? 'bg-slate-500/10 border-slate-400' : 'bg-slate-950/50 border-transparent hover:border-white/10'"
+                  class="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-left transition-all">
+                  <span class="text-[8.5px] font-bold px-1 py-0.5 rounded font-mono"
+                    :class="m.method==='GET' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'">[[ m.method ]]</span>
+                  <span class="text-[10px] font-mono text-slate-300 truncate flex-1">[[ m.path ]]</span>
+                  <span class="text-[9px] font-mono tnums" :class="m.status < 400 ? 'text-emerald-400' : 'text-rose-400'">[[ m.status ]]</span>
+                </button>
+                <div v-if="!mockEntries.length" class="text-[10px] text-slate-600 px-2 py-2 flex items-center gap-2">
+                  没有抓到接口
+                  <button v-if="canWrite" @click="startNewMock" class="px-1.5 py-0.5 rounded border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 transition-all">+ 手动新增</button>
+                </div>
+
+                <div class="text-[10px] font-semibold text-slate-400 px-1 pt-3 pb-1 flex items-center gap-1.5">
+                  <i data-lucide="folder-tree" class="w-3 h-3 text-indigo-400"></i>文件
+                </div>
+                <div v-for="(row, i) in assetRows" :key="row.node.path + i" class="flex items-center gap-1 rounded px-1 py-0.5 hover:bg-white/[0.04]" :style="{paddingLeft: (row.depth * 12 + 4) + 'px'}">
+                  <span v-if="row.node.type==='dir'" @click="toggleAsset(row)" class="cursor-pointer text-slate-500 hover:text-slate-100 flex items-center gap-0.5 w-full">
+                    <i data-lucide="chevron-right" class="w-3 h-3 transition-transform" :class="row.expanded ? 'rotate-90' : ''"></i>
+                    <i data-lucide="folder" class="w-3 h-3 text-indigo-400/80"></i>
+                    <span class="text-[10px] font-mono text-slate-300">[[ row.node.name ]]/</span>
+                  </span>
+                  <span v-else @click="openFile(row.node)" class="cursor-pointer flex items-center gap-0.5 w-full hover:text-cyan-300" :class="fileView.path===row.node.path ? 'text-cyan-300' : 'text-slate-400'">
+                    <i data-lucide="file-code" class="w-3 h-3 opacity-70"></i>
+                    <span class="text-[10px] font-mono truncate">[[ row.node.name ]]</span>
+                    <span class="text-[8.5px] font-mono text-slate-600 ml-auto shrink-0 tnums">[[ fmtBytes(row.node.size) ]]</span>
+                  </span>
+                </div>
+                <div v-if="!assetRows.length" class="text-[10px] text-slate-600 px-2 py-2">工作空间为空</div>
+              </div>
+
+              <!-- 右: 代码预览器 -->
+              <div class="min-h-0 panel rounded-xl flex flex-col overflow-hidden">
+                <template v-if="activeMock || mockCreating">
+                  <div class="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-slate-950/40 flex-wrap">
+                    <span v-if="!mockCreating" class="text-[9px] font-bold px-1.5 py-0.5 rounded font-mono"
+                      :class="activeMock.method==='GET' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'">[[ activeMock.method ]]</span>
+                    <span v-if="!mockCreating" class="text-[11px] font-mono text-slate-300 truncate">[[ activeMock.path ]]</span>
+                    <select v-if="mockCreating" v-model="mockNew.method" class="bg-slate-900 border border-white/[0.07] rounded text-[10px] px-1 py-0.5 font-mono text-slate-300">
+                      <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+                    </select>
+                    <input v-if="mockCreating" v-model="mockNew.path" placeholder="/api/new-route" spellcheck="false"
+                      class="flex-1 min-w-[160px] bg-slate-900 border border-white/[0.07] rounded px-2 py-0.5 text-[11px] font-mono text-slate-200 placeholder-slate-600">
+                    <span v-if="!mockCreating" class="text-[10px] font-mono ml-auto tnums" :class="activeMock.status < 400 ? 'text-emerald-400' : 'text-rose-400'">HTTP [[ activeMock.status ]]</span>
+                    <button v-if="!mockCreating" @click="formatMockJson"
+                      class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] border border-white/10 bg-slate-800/60 text-slate-400 hover:text-cyan-300 transition-all"><i data-lucide="braces" class="w-3 h-3"></i>格式化 JSON</button>
+                    <button v-if="!mockCreating && canWrite" @click="deleteMock(mockEntries, mockIndex, selectedTaskId)" title="删除这个接口的模拟数据"
+                      class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] border border-white/10 bg-slate-800/60 text-slate-400 hover:text-rose-300 transition-all"><i data-lucide="trash-2" class="w-3 h-3"></i>删除</button>
+                    <button v-if="!mockCreating && canWrite" @click="startNewMock"
+                      class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-all"><i data-lucide="plus" class="w-3 h-3"></i>新增 Mock 路由</button>
+                    <button v-else-if="mockCreating && canWrite" @click="cancelNewMock"
+                      class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] border border-white/10 bg-slate-800/60 text-slate-400 hover:text-rose-300 transition-all"><i data-lucide="x" class="w-3 h-3"></i>取消</button>
+                    <button v-if="canWrite" @click="saveMock" :disabled="mockSaving"
+                      class="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-semibold text-white ui-primary disabled:opacity-50 transition-all">
+                      <i data-lucide="save" class="w-3 h-3"></i>[[ mockSaving ? '保存中' : (mockCreating ? '创建 Mock' : '保存并同步工程') ]]
+                    </button>
+                  </div>
+                  <div v-if="mockMsg" class="px-3 py-1 text-[10px]" :class="mockMsg.includes('失败') || mockMsg.includes('越界') ? 'text-rose-400' : 'text-emerald-400'">[[ mockMsg ]]</div>
+                  <textarea :readonly="!canWrite" v-model="mockBody" spellcheck="false"
+                    class="flex-1 resize-none bg-slate-950/60 p-3 text-[11px] font-mono text-emerald-200/90 custom-scroll"></textarea>
+                </template>
+                <template v-else-if="fileView.content">
+                  <div class="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-slate-950/40">
+                    <i data-lucide="file-code" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    <span class="text-[11px] font-mono text-slate-300 truncate">[[ fileView.path ]]</span>
+                    <span class="text-[10px] font-mono text-slate-500 ml-auto">只读预览</span>
+                  </div>
+                  <pre class="flex-1 overflow-auto custom-scroll p-3 text-[11px] font-mono text-slate-300 whitespace-pre-wrap">[[ fileView.content ]]</pre>
+                </template>
+                <div v-else class="flex-1 flex flex-col items-center justify-center gap-2 text-slate-600">
+                  <i data-lucide="code" class="w-9 h-9 opacity-40"></i>
+                  <div class="text-xs">点击左侧接口或资产文件进行预览与编辑</div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- ============ Tab 4: 部署蓝图 ============ -->
+        <div v-if="activeTab==='deploy'" class="h-full flex flex-col gap-3">
+          <div v-if="!selectedTask" class="flex-1 flex flex-col items-center justify-center gap-3 text-slate-600">
+            <i data-lucide="container" class="w-10 h-10 opacity-40"></i>
+            <div class="text-xs">先在任务矩阵选择任务，再查看部署蓝图</div>
+          </div>
+          <template v-else>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <i data-lucide="rocket" class="w-3.5 h-3.5 text-emerald-400"></i>
+              Flask 工程蓝图 · <span class="font-mono text-slate-200">[[ selectedTask.domain ]]</span>
+              <span v-if="structureInfo.zip_name" class="font-mono text-slate-500">· [[ structureInfo.zip_name ]]</span>
+              <button @click="downloadZip(selectedTask)" v-if="selectedTask.zip_path" class="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] text-emerald-300 border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 transition-all">
+                <i data-lucide="download" class="w-3 h-3"></i>下载 ZIP
+              </button>
+            </div>
+            <!-- M3: 一键本地 Docker 部署 -->
+            <div class="panel rounded-xl overflow-hidden">
+              <div class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-slate-950/40">
+                <i data-lucide="container" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span class="text-[10px] font-semibold text-slate-300">部署到本机 Docker</span>
+                <span v-if="!docker.available" class="flex items-center gap-1 px-2 py-0.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-[9.5px] text-rose-300">没有检测到 Docker</span>
+                <template v-else-if="dockerInfo">
+                  <span class="flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9.5px]"
+                    :class="dockerInfo.status==='running' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : dockerInfo.status==='missing' ? 'border-slate-600/40 bg-slate-700/30 text-slate-400' : 'border-amber-500/40 bg-amber-500/10 text-amber-300'">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="dockerInfo.status==='running' ? 'bg-emerald-400 ' : 'bg-slate-500'"></span>[[ dockerInfo.status==='running' ? '运行中' : dockerInfo.status==='missing' ? '未部署' : dockerInfo.status ]]
+                  </span>
+                  <span v-if="dockerInfo.port" class="text-[10px] font-mono text-sky-300">127.0.0.1:[[ dockerInfo.port ]]</span>
+                  <a v-if="dockerInfo.status==='running' && dockerInfo.url" :href="dockerInfo.url" target="_blank"
+                    class="flex items-center gap-1 px-2 py-1 rounded-md border border-sky-500/40 bg-sky-500/10 text-[9.5px] text-sky-300 hover:bg-sky-500/20 transition-all">
+                    <i data-lucide="external-link" class="w-3 h-3"></i>访问容器站点
+                  </a>
+                </template>
+                <div class="flex-1"></div>
+                <button v-if="docker.showLogs" @click="docker.showLogs=false" class="text-[9.5px] px-2 py-1 rounded-md border border-white/10 text-slate-400 hover:text-slate-200 transition-all">收起日志</button>
+                <button v-else-if="dockerInfo && dockerInfo.status!=='missing'" @click="loadDockerLogs" class="text-[9.5px] px-2 py-1 rounded-md border border-white/10 text-slate-400 hover:text-slate-200 transition-all">容器日志</button>
+                <button v-if="canWrite && dockerInfo && dockerInfo.status==='running'" @click="dockerAction('stop')" :disabled="docker.busy"
+                  class="text-[9.5px] px-2.5 py-1 rounded-md border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 transition-all">[[ docker.busy ? '处理中…' : '停止' ]]</button>
+                <button v-if="canWrite && dockerInfo && dockerInfo.status!=='missing' && dockerInfo.status!=='running'" @click="dockerAction('start')" :disabled="docker.busy"
+                  class="text-[9.5px] px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 transition-all">[[ docker.busy ? '启动中…' : '启动' ]]</button>
+                <button v-if="canWrite && dockerInfo && dockerInfo.status!=='missing'" @click="dockerAction('remove')" :disabled="docker.busy"
+                  class="text-[9.5px] px-2.5 py-1 rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50 transition-all">销毁</button>
+                <button v-if="canWrite && dockerInfo && dockerInfo.status==='missing'" @click="dockerAction('start')" :disabled="docker.busy || !docker.available"
+                  class="flex items-center gap-1 text-[9.5px] px-2.5 py-1 rounded-md ui-primary text-white font-semibold disabled:opacity-50 transition-all">
+                  <i data-lucide="rocket" class="w-3 h-3"></i>[[ docker.busy ? '正在启动…' : '一键部署' ]]
+                </button>
+              </div>
+              <div v-if="docker.error" class="px-3 py-2 text-[10px] text-rose-300 bg-rose-500/5 border-b border-rose-500/20">[[ docker.error ]]</div>
+              <pre v-if="docker.showLogs" class="log-term max-h-40 overflow-auto custom-scroll rounded-lg p-3 text-[10px] font-mono leading-5">[[ docker.logs || '（暂无日志）' ]]</pre>
+              <div class="px-3 py-2 text-[9.5px] text-slate-500">极速启动：不构建镜像，直接把工程挂载进通用运行环境，约 1 秒可访问。默认只允许本机访问，24 小时后自动销毁，可在「部署」页延长或销毁。</div>
+            </div>
+
+            <div class="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-2 gap-3">
+              <div class="min-h-0 panel rounded-xl flex flex-col overflow-hidden">
+                <div class="px-3 py-2 border-b border-white/[0.06] bg-slate-950/40 text-[10px] font-semibold text-slate-400 flex items-center gap-1.5">
+                  <i data-lucide="folder-tree" class="w-3 h-3 text-indigo-400"></i>工程目录结构
+                </div>
+                <pre class="flex-1 overflow-auto custom-scroll p-3 text-[10.5px] font-mono text-slate-400 leading-5">[[ structureText ]]</pre>
+              </div>
+              <div class="min-h-0 overflow-y-auto custom-scroll space-y-3">
+                <div v-for="cmd in deployCards" :key="cmd.title" class="panel rounded-xl overflow-hidden">
+                  <div class="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-slate-950/40">
+                    <i :data-lucide="cmd.icon" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span class="text-[10px] font-semibold text-slate-300">[[ cmd.title ]]</span>
+                    <button @click="copyText(cmd.body)" class="btn-ghost-sm ml-auto">
+                      <i data-lucide="copy" class="w-3 h-3"></i>复制
+                    </button>
+                  </div>
+                  <pre class="cmd-term"><span v-for="(ln, i) in cmdLines(cmd.body)" :key="i" :class="ln.cmt ? 'ln-cmt' : 'ln-cmd'">[[ ln.text ]]
+</span></pre>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>

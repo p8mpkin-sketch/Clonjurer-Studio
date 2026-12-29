@@ -1,0 +1,76 @@
+<section v-if="page==='versions'" class="vault" aria-label="历史库">
+  <div class="section-head">
+    <div><h1>历史库</h1><p aria-live="polite">[[ vault.sites ]] 个网址 · [[ vault.total ]] 个版本 · [[ displaySize(vault.bytes) ]]　按本机时间显示</p></div>
+    <div class="line">
+      <button class="soft vault-filter" :aria-expanded="vault.showFilters" @click="vault.showFilters=!vault.showFilters"><ico name="SlidersHorizontal"/>[[vault.showFilters?'收起':filteredVersions?'已筛选':'筛选']]</button>
+      <button class="iconbtn" title="刷新历史库" aria-label="刷新历史库" @click="loadVersions()" :disabled="vault.loading"><ico name="RefreshCw"/></button>
+      <button v-if="selectedIds.length" class="quiet" @click="vault.selected={}">清空已选</button>
+      <a v-if="vault.total && !vault.loading && !exportProblem && !vault.error" class="primary" download :href="'/api/studio/history/export?' + exportQuery"><ico name="Download"/>导出[[ selectedIds.length?'所选 '+selectedIds.length+' 版':filteredVersions?'筛选结果':'全部版本' ]]</a>
+    </div>
+  </div>
+  <div class="filters" :class="{expanded:vault.showFilters}">
+    <label class="search"><ico name="Search"/><input type="search" placeholder="搜索网址或计划名称" aria-label="搜索网址或计划名称" v-model.trim="vault.filter.q"></label>
+    <select v-model="vault.filter.project_id" aria-label="项目"><option value="">全部项目</option><option v-for="p in projects" :value="p.id">[[p.name]]</option></select>
+    <select v-if="!vault.filter.schedule_id" v-model="vault.filter.source" aria-label="采集来源"><option value="">全部来源</option><option value="schedule">定时任务</option><option value="manual">手动采集</option></select>
+    <button v-else class="chip" @click="vault.filter.schedule_id=''">[[vault.plan]] <ico name="X"/></button>
+    <div class="vault-dates"><input v-model="vault.filter.start" type="date" aria-label="开始日期">至<input v-model="vault.filter.end" type="date" aria-label="结束日期"></div>
+    <button v-if="vault.filter.url" class="chip" :title="vault.filter.url" @click="vault.filter.url=''">当前网址 <ico name="X"/></button>
+    <button v-if="filteredVersions" class="quiet" @click="openVersions()">重置</button>
+  </div>
+  <p v-if="vault.error" class="notice" role="alert">[[ vault.error ]] <button @click="loadVersions()">重试</button></p>
+  <div class="vault-empty" v-else-if="!vault.total">
+    <ico name="History" :size="38"/>
+    <h2>[[vault.loading?'正在读取版本…':filteredVersions?'没有匹配的版本':'从第一次采集开始，留住每次变化']]</h2>
+    <template v-if="!vault.loading">
+      <p>[[filteredVersions?'试试其他日期或网址。':'公开网页采集完成后，原站截图、还原结果与离线原型会按时间自动保存。']]</p>
+      <button v-if="filteredVersions" class="soft" @click="openVersions()">清除筛选</button>
+      <button class="primary" v-else-if="canWrite" @click="go('home')">新建克隆 <ico name="ArrowRight"/></button>
+    </template>
+  </div>
+  <template v-else-if="vault.active">
+    <p v-if="exportProblem" class="notice" role="status">[[exportProblem]]</p>
+    <div class="vault-grid" :aria-busy="vault.loading">
+      <section class="vault-index" aria-label="版本列表">
+        <div class="vault-top"><label><input type="checkbox" :checked="!!allChecked" @change="checkPage($event.target.checked)"> 本页全选</label>
+          <div class="line"><button class="iconbtn" aria-label="上一页" :disabled="vault.page===1" @click="loadVersions(vault.page-1)"><ico name="ChevronLeft"/></button> [[vault.page]] / [[versionPages]]
+          <button class="iconbtn" aria-label="下一页" :disabled="vault.page===versionPages" @click="loadVersions(vault.page+1)"><ico name="ChevronRight"/></button></div>
+        </div>
+        <div class="vault-scroll" :key="vault.page">
+          <div class="vault-row" v-for="r in vault.items" :key="r.id" :class="{current:vault.active.id===r.id}">
+            <input type="checkbox" :aria-label="'选中版本 '+r.id" :checked="!!vault.selected[r.id]" @change="checkVersion(r,$event.target.checked)">
+            <button @click="selectVersion(r)" :aria-pressed="vault.active.id===r.id">
+              <img v-if="r.cover" :src="'/api/studio/history/' + r.id + '/cover.webp'" alt="" loading="lazy"><ico v-else name="Globe"/>
+              <span><strong>[[r.domain]]</strong><time :datetime="r.captured">[[ displayTime(r.captured) ]]</time>
+                <small>[[r.schedule_name||'手动采集']] · [[r.score==null?'未评分':r.score+' 分']]</small></span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <article class="vault-detail" v-for="r in [vault.active]" :key="r.id">
+        <div class="vault-top"><h2>[[r.domain]]</h2>
+          <a v-if="r.preview" class="primary" :href="r.preview" target="_blank" rel="noopener">打开当时的原型 <ico name="ArrowUpRight"/></a>
+        </div>
+        <div class="vault-url">[[r.url]] <button class="quiet" v-if="!vault.filter.url" @click="vault.filter.url=r.url">只看此网址</button></div>
+        <div class="vault-top">
+          <strong>[[displayTime(r.captured)]]</strong>
+          <div class="tabs" v-if="r.originals">
+            <button v-if="r.originals&1" :aria-pressed="vault.image==='original'" :class="{chosen:vault.image==='original'}" @click="vault.image='original'">原站</button>
+            <button v-if="r.originals&2" :aria-pressed="vault.image==='cloned'" :class="{chosen:vault.image==='cloned'}" @click="vault.image='cloned'">还原结果</button>
+          </div>
+        </div>
+        <div class="vault-shot" v-if="r.originals" :key="vault.image" role="region" tabindex="0"
+             :aria-label="(vault.image==='original'?'原站':'还原结果')+'长截图，可用方向键滚动'">
+          <img :src="'/api/studio/history/' + r.id + '/' + vault.image + '.png'" :alt="vault.image==='original'?'当时的原站':'当时的还原结果'">
+        </div>
+        <p v-else>这个版本未生成截图，可下载原型查看。</p>
+        <p class="vault-note">[[r.verdict?r.verdict+' · ':'']][[r.schedule_name||'手动采集']] · 批次 #[[r.batch_id]] · 任务 #[[r.task_id]] · [[displaySize(r.bytes)]]</p>
+        <p v-if="!r.preview">独立预览端口未启用，请下载原型在本机查看。</p>
+        <div class="vault-top">
+          <div class="line"><a class="soft" download :href="'/api/studio/history/' + r.id + '/prototype.zip'"><ico name="Download"/>下载原型</a>
+            <details><summary>存放位置</summary><code>[[r.folder]]/prototype.zip</code><small>SHA-256　[[r.digest]]</small></details></div>
+          <button v-if="admin" class="iconbtn" title="删除此版本" aria-label="删除此版本" @click="deleteVersion(r)"><ico name="Trash2"/></button>
+        </div>
+      </article>
+    </div>
+  </template>
+</section>

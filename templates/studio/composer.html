@@ -1,0 +1,39 @@
+<section class="composer-stage" aria-labelledby="heroTitle">
+  <div class="compose">
+    <h1 id="heroTitle" :key="canWrite?mode:'view'">
+      <template v-if="!canWrite">工作区动态</template>
+      <template v-else>从[[ mode==='url'?'一个':mode==='screenshot'?'一张':'一段' ]]<em>[[ mode==='url'?'网址':mode==='screenshot'?'截图':'描述' ]]<svg aria-hidden="true" viewBox="0 0 120 11"><path fill="currentColor" d="M1 10C27 -1 91 -3 119 6Q68 5 1 10Z"/></svg></em>开始</template>
+    </h1>
+    <div v-if="canWrite" class="launch-box">
+      <div class="mode-tabs" role="group" aria-label="创作方式">
+        <button v-for="item in modes" :key="item.id" :aria-pressed="mode===item.id" @click="$emit('mode',item.id)">
+          <ico :name="item.icon" :size="17"/>[[ item.name ]]
+        </button>
+      </div>
+      <form v-if="mode==='url'" @submit.prevent="submit()" class="launch-form">
+        <div :class="['url-bar',{invalid:formError}]">
+          <textarea ref="input" v-model="source" @input="formError=''" @keydown.enter="enterUrl"
+            :rows="multiline?Math.min(5,Math.max(2,source.split('\n').length)):1" :aria-invalid="!!formError" :aria-describedby="formError ? 'source-problem' : multiline ? 'source-summary' : null"
+            aria-label="网站地址" placeholder="粘贴网站链接，多个网址请分行输入" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+          <button v-if="source" type="button" class="iconbtn clear" aria-label="清空网址" @click="clearInput"><ico name="X" :size="16"/></button>
+        </div>
+        <div v-if="formError" id="source-problem" class="error" role="alert">[[ formError ]]</div>
+        <div v-else-if="multiline" id="source-summary" class="hint" role="status">[[ parsed.urls.length ]] 个有效网址[[ parsed.duplicates?'，已去重 '+parsed.duplicates+' 个':'' ]] · ⌘ / Ctrl + Enter 提交</div>
+        <div class="launch-row">
+          <label v-for="item in choices" :key="item.key" class="launch-choice" :title="item.name">
+            <ico :name="item.icons[config[item.key]]" :size="16"/>[[ item.labels[config[item.key] ] ]]<ico name="ChevronDown" :size="13"/>
+            <select :aria-label="item.name" v-model="config[item.key]">
+              <option v-for="(name,key) in item.labels" :value="key">[[ name ]]</option>
+            </select>
+          </label>
+          <button type="button" class="launch-choice tuning" @click="modal='advanced'" aria-label="高级设置" title="高级设置"><ico name="SlidersHorizontal" :size="16"/><span>高级设置</span></button>
+          <button type="submit" class="primary launch" :disabled="submitting||!ready">
+            [[ submitting?'提交中':multiline?'克隆 '+parsed.urls.length+' 个网站':'开始克隆' ]]<ico :name="submitting?'Loader2':'ArrowUpRight'" :size="19"/>
+          </button>
+        </div>
+      </form>
+      <slot v-else name="generate" :project="project"></slot>
+    </div>
+    <button v-else class="primary" @click="go('library')">查看任务库 <ico name="ArrowRight"/></button>
+  </div>
+</section>

@@ -1,0 +1,94 @@
+<div v-if="view==='ai'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">视觉修复</h1>
+        <div class="pg-meta">
+          <span class="live-dot" :class="aiKeyConfigured ? 'on' : 'off'"></span>[[ aiKeyConfigured ? '模型已就绪' : '还没配置模型' ]]
+          <template v-if="aiJobs.some(j => j.state==='running')"> · [[ aiJobs.filter(j => j.state==='running').length ]] 个修复进行中</template>
+          <button v-if="!aiKeyConfigured && isPlatformAdmin()" type="button" class="dash-link ml-1" @click="navigate('settings')">去配置</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="mt-btn" @click="openRepairHistory">修复历史</button>
+        <button v-if="aiSel.size && canWrite" type="button" class="mt-btn primary" :aria-disabled="!aiKeyConfigured ? 'true' : null" :class="!aiKeyConfigured ? 'is-soft-off' : ''" :title="!aiKeyConfigured ? '还没配置视觉修复用的模型' : ''" @click="aiRepairSelected()"><i data-lucide="wand-sparkles" class="w-4 h-4"></i>修复选中的 [[ aiSel.size ]] 个</button>
+      </div>
+    </div>
+
+    <div class="ai-grid">
+      <section class="mt-panel ai-list">
+        <div class="ai-list-bar">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+            <input v-model="aiQ" class="mt-input pl-8 w-full max-w-none" placeholder="搜索域名或 #编号" aria-label="搜索">
+          </div>
+          <select v-model="aiSort" class="mt-select" aria-label="排序"><option value="score_asc">分低优先</option><option value="recent">最新</option></select>
+          <label class="flex items-center gap-1.5 text-[12px] text-slate-400 whitespace-nowrap"><input type="checkbox" v-model="aiAll" class="accent-indigo-500">显示全部</label>
+        </div>
+        <div v-if="aiSel.size" class="ai-sel">
+          <div class="sel-bar">
+            <b class="tnums">已选 [[ aiSel.size ]] 项</b>
+            <button v-if="canWrite" type="button" @click="openTaskEdit(aiSelTasks)"><i data-lucide="folder-input" class="w-3.5 h-3.5"></i>移动到项目</button>
+            <button v-if="canWrite" type="button" class="danger" @click="deleteTasks(aiSelTasks)"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>删除</button>
+            <button type="button" @click="aiSel = new Set(aiList.map(t => t.id))">全选</button>
+            <button type="button" @click="aiSel = new Set()" title="取消选择" aria-label="取消选择"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+        <div class="ai-rows custom-scroll">
+          <div v-for="t in aiList" :key="t.id" class="ai-row" :class="previewTaskId===t.id ? 'on' : ''" @click="aiPick(t)">
+            <input type="checkbox" :checked="aiSel.has(t.id)" @click.stop="aiToggle(t)" :aria-label="'选择 ' + t.domain">
+            <img v-if="!thumbErrs.has(t.id)" :src="thumbUrl(t)" @error="thumbFail(t.id)" alt="" loading="lazy"><span v-else class="pick-ph"></span>
+            <span class="flex-1 min-w-0"><b class="block truncate">[[ taskTitle(t) ]]</b><small>#[[ t.id ]] · [[ taskSub(t) ]]</small></span>
+            <span v-if="aiJobById[t.id] && aiJobById[t.id].state==='running'" class="ai-run"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i>[[ fmtDur(aiJobById[t.id].elapsed_s) ]]</span>
+            <span v-else class="score-pill" :class="t.similarity_score == null ? '' : t.similarity_score >= 90 ? 'ok' : t.similarity_score >= 80 ? 'mid' : 'low'">[[ t.similarity_score != null ? Number(t.similarity_score).toFixed(1) : '—' ]]</span>
+          </div>
+          <div v-if="!aiList.length" class="pg-empty">[[ aiAll || !tasks.some(t => t.status === 'completed' && taskKind(t) === 'clone') ? '还没有完成的克隆' : '所有克隆都已达到 95 分，不需要修复。勾选「显示全部」查看全部任务' ]]</div>
+        </div>
+      </section>
+
+      <section v-if="aiCur" class="mt-panel ai-bench">
+        <div class="mt-head">
+          <div class="min-w-0">
+            <h3 class="truncate" :title="aiCur.target_url">[[ taskTitle(aiCur) ]]</h3>
+            <p>#[[ aiCur.id ]] · 还原度 <b class="text-slate-100">[[ aiCur.similarity_score != null ? Number(aiCur.similarity_score).toFixed(1) : '—' ]]</b>
+              <template v-if="aiReport.data && aiReport.data.final_score != null"> · 上次修复 [[ aiReport.data.trigger_score ]] → [[ aiReport.data.final_score ]]</template></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="ui-seg" role="group" aria-label="右侧显示">
+              <button type="button" :aria-pressed="aiView==='cloned' ? 'true' : 'false'" @click="aiView='cloned'">克隆</button>
+              <button type="button" :aria-pressed="aiView==='diff' ? 'true' : 'false'" @click="aiView='diff'">差异</button>
+            </div>
+            <button type="button" class="mt-btn" @click="openTaskDetail(aiCur)">详情</button>
+            <button v-if="canWrite" type="button" class="mt-icon" title="编辑名称和所属项目" aria-label="编辑" @click="openTaskEdit([aiCur])"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button v-if="canWrite" type="button" class="mt-icon danger" title="删除这个克隆" aria-label="删除" :disabled="aiJobById[aiCur.id] && aiJobById[aiCur.id].state==='running'" @click="deleteTasks([aiCur])"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div class="ai-shots">
+          <figure><figcaption>原站</figcaption><img :src="'/api/tasks/' + aiCur.id + '/screenshots/original'" alt="原站截图"></figure>
+          <figure><figcaption>[[ aiView==='diff' ? '差异（红色为不一致）' : '克隆' ]]</figcaption><img :src="'/api/tasks/' + aiCur.id + '/screenshots/' + (aiView==='diff' ? 'diff' : 'cloned')" alt="克隆截图">
+            <div v-if="aiJobById[aiCur.id] && aiJobById[aiCur.id].state==='running'" class="ai-shimmer absolute inset-0"></div></figure>
+        </div>
+        <div v-if="aiJobById[aiCur.id]" class="ai-job" :class="aiJobById[aiCur.id].state">
+          <div class="flex items-center gap-2">
+            <i v-if="aiJobById[aiCur.id].state==='running'" data-lucide="loader" class="w-4 h-4 animate-spin"></i>
+            <i v-else :data-lucide="aiJobById[aiCur.id].state==='done' ? 'check' : 'x'" class="w-4 h-4"></i>
+            <b>[[ { running: '修复中', done: '修复完成', failed: '修复失败' }[aiJobById[aiCur.id].state] ]]</b>
+            <span class="text-slate-500">[[ fmtDur(aiJobById[aiCur.id].elapsed_s) ]]</span>
+            <span v-if="aiJobById[aiCur.id].after != null" class="ml-auto tnums">[[ aiJobById[aiCur.id].before ?? '—' ]] → <b>[[ aiJobById[aiCur.id].after ]]</b></span>
+          </div>
+          <div v-for="(ln, i) in aiJobById[aiCur.id].log" :key="i" class="ai-job-log">[[ ln ]]</div>
+        </div>
+        <form v-if="canWrite" class="ai-ask" @submit.prevent="aiRepair(aiCur.id, aiPrompt)">
+          <input v-model="aiPrompt" class="mt-input max-w-none flex-1" placeholder="想重点修哪里？可不填，例如：顶部导航的间距和字号" aria-label="修复说明">
+          <button type="submit" class="mt-btn primary" :disabled="!canWrite || (aiJobById[aiCur.id] && aiJobById[aiCur.id].state==='running')" :aria-disabled="!aiKeyConfigured ? 'true' : null" :class="!aiKeyConfigured ? 'is-soft-off' : ''" :title="!canWrite ? '当前账号是只读角色，不能发起修复' : (!aiKeyConfigured ? '还没配置视觉修复用的模型' : '')"><i data-lucide="wand-sparkles" class="w-4 h-4"></i>开始修复</button>
+        </form>
+      </section>
+      <section v-else class="mt-panel ai-bench pg-empty lg"><ico name="ScanEye"/>
+        <strong>[[ aiList.length?'选择一个网站对比':hasClones?'没有待修复的匹配结果':'等待可对比的工程' ]]</strong>
+        <span>[[ aiList.length?'查看原图和克隆图的差异，再决定是否需要修复。':hasClones?'可以查看其他已完成的工程，手动核对截图。':'选择有原图和克隆截图的任务，确认差异后再发起修复。' ]]</span>
+        <button class="mt-btn" v-if="!aiList.length && hasClones" @click="aiAll=true;aiQ='';$nextTick(()=>aiPick(aiList[0]))">显示所有克隆</button>
+        <button class="mt-btn" v-else-if="!aiList.length" @click="navigate('library')">查看任务库</button>
+      </section>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+flask>=3.0.0
+playwright>=1.44.0
+requests>=2.31.0
+pillow~=13.0.0  # 钉版: 逐值等价闸门依赖 PIL 重采样的字节级稳定(见 engine_bench/perf/REVIEW_2026-11-02.md P1)
+paramiko>=3.4.0
+cryptography>=42.0.0
+numpy~=2.5.0    # 钉版: 同上, 与冻结基线逐值一致需稳定的 numpy
+rapidocr-onnxruntime>=1.2.3  # 可选: L1 截图本地 OCR 文字层(core/uir/ocr.py); 未安装时该层关闭, 行为不变
+waitress>=3.0.0  # 部署: 本机进程模式与生成工程的生产级 WSGI 服务器(未安装时回退 werkzeug 多线程)
+
+# Studio V4 · editable documents, portable 3D and artifact inspection
+python-pptx>=1.0.2,<2
+python-docx>=1.1,<2
+trimesh>=4.6,<5
+pypdf>=5,<8

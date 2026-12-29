@@ -1,0 +1,66 @@
+<aside class="art-info" :key="'record'+selectedTask.id" aria-label="创作记录">
+  <div class="art-label">
+    <h2>创作记录</h2>
+    <span class="cr-state" :class="selectedTask.status" role="status">
+      <i v-if="creating"></i>[[ creationData.state ]]
+    </span>
+  </div>
+  <div class="cr-metrics">
+    <div><span>流程进度</span><strong>[[ creationData.pct ]]<small>%</small></strong></div>
+    <div><span>已用时间</span><strong>[[ creationData.elapsed ?? '—' ]]<small v-if="creationData.elapsed!=null"> 秒</small></strong></div>
+  </div>
+  <div class="cr-progress" role="progressbar" aria-label="流程进度" :aria-valuenow="creationData.pct" :class="{moving:creating}">
+    <i :style="{width:creationData.pct+'%'}"></i>
+  </div>
+  <details v-if="creationData.rows.length" class="cr-trace">
+    <summary>阶段耗时<span>[[ creationData.rows.length ]] 个阶段</span></summary>
+    <ol>
+      <li v-for="(row,i) in creationData.rows" :key="i"><span>[[ row.label ]]</span><b>[[ row.seconds ]]</b></li>
+    </ol>
+  </details>
+  <section class="cr-section" v-if="!creationData.local">
+    <div class="art-label">
+      <h3>Token 用量</h3>
+      <strong v-if="creationData.total">[[ creationData.total.toLocaleString() ]]</strong>
+      <span v-else>[[ creating?'等待服务商回传':'未回传' ]]</span>
+    </div>
+    <template v-if="creationData.total">
+      <div class="cr-stack" aria-hidden="true"><i :style="{width:(100*creationData.input/creationData.total)+'%'}"></i></div>
+      <div class="cr-split"><span>输入 [[ creationData.input.toLocaleString() ]]</span><span>输出 [[ creationData.output.toLocaleString() ]]</span></div>
+      <details v-if="creationData.usage.calls" class="cr-trace">
+        <summary>[[ creationData.usage.calls ]] 次调用<span>[[ creationData.charge ? '预估 '+creationData.charge : '费用以账单为准' ]]</span></summary>
+        <ol>
+          <li v-for="(r,i) in creationData.usage.rows" :key="i" :title="r.model">
+            <span>[[ r.step || r.kind_label ]] × [[ r.calls ]]</span><b>[[ (r.tokens_in+r.tokens_out).toLocaleString() ]]</b>
+          </li>
+        </ol>
+      </details>
+    </template>
+    <small v-if="creating">仅统计服务商已回传的用量，当前请求可能在结束后才结算。</small>
+  </section>
+  <section class="cr-section" v-if="creationData.current">
+    <div class="art-label">
+      <h3>提示词</h3>
+      <button @click="copyText(creationData.current[2])" type="button"><ico name="Copy" :size="14"/>复制</button>
+    </div>
+    <div class="cr-tabs" role="group" aria-label="提示词版本" v-if="creationData.views.length>1">
+      <button v-for="item in creationData.views" :key="item[0]" type="button"
+        :aria-pressed="creationData.current[0]===item[0]" @click="promptTab=item[0]">[[ item[1] ]]</button>
+    </div>
+    <p class="cr-brief" :key="creationData.current[0]">[[ creationData.current[2] ]]</p>
+  </section>
+  <section v-if="creationData.model || selectedArtwork || selectedTask.has_generate_report" class="cr-section">
+    <h3>生成参数</h3>
+    <dl>
+      <template v-if="creationData.model"><dt>模型</dt><dd>[[ creationData.model ]]</dd></template>
+      <template v-if="taskKind(selectedTask)==='image'">
+        <dt>画幅</dt><dd>[[ creationData.size ]] · [[ creationData.quality ]]</dd>
+      </template>
+      <template v-if="selectedArtwork">
+        <dt>原图</dt><dd>[[ selectedArtwork.width ]] × [[ selectedArtwork.height ]]</dd>
+        <dt>格式</dt><dd>PNG · [[ (selectedArtwork.bytes/1048576).toFixed(2) ]] MB</dd>
+      </template>
+    </dl>
+    <a v-if="selectedTask.has_generate_report && selectedTask.status==='completed'" :href="'/api/v4/generate/'+selectedTask.id+'/report'" :download="'report-'+selectedTask.id+'.json'">下载生成记录</a>
+  </section>
+</aside>

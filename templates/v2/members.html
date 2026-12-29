@@ -1,0 +1,138 @@
+<div v-if="view==='users' && isAdmin()" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">成员管理</h1>
+        <div class="pg-meta"><template v-if="auth.required">「[[ workspace.name ]]」[[ iam.summary.total - iam.summary.disabled ]] 位成员<template v-if="iam.summary.disabled"> · [[ iam.summary.disabled ]] 位已停用</template><template v-if="usage.limits && usage.limits.members"> · 套餐上限 [[ usage.limits.members ]] 人</template><span class="iam-desc"> · 角色、登录状态与账号安全</span></template><template v-else>单机开放模式 · 未启用登录</template></div>
+      </div>
+      <div v-if="auth.required" class="flex items-center gap-2 flex-wrap">
+        <a href="/api/v4/users/export" class="mt-btn" download><i data-lucide="download" class="w-4 h-4"></i>导出名单</a>
+        <button type="button" class="mt-btn" @click="openUserModal()"><i data-lucide="key-round" class="w-4 h-4"></i>直接创建账号</button>
+        <button type="button" class="mt-btn primary" @click="openInviteModal()"><i data-lucide="user-plus" class="w-4 h-4"></i>邀请成员</button>
+      </div>
+    </div>
+
+    <!-- 开放模式: 还没有任何账号 -->
+    <section v-if="!auth.required" class="mt-panel">
+      <div class="pg-empty lg">
+        <ico name="Users"/><strong>邀请同事一起管理项目</strong>
+        <span>当前为单机模式。创建首位管理员后，可以邀请成员、分配角色，所有成员都需要登录。</span>
+        <button type="button" class="mt-btn primary" @click="auth.required = true">启用团队登录</button>
+      </div>
+    </section>
+
+    <template v-else>
+      <!-- 概览: 点一下即按状态筛选 -->
+      <div class="iam-stats" role="group" aria-label="按状态筛选成员">
+        <button v-for="s in iamStatusTabs" :key="s.id" type="button" :aria-pressed="iam.status===s.id ? 'true' : 'false'" @click="iam.status = s.id; iam.sel = []">
+          <span>[[ s.label ]]</span><b class="tnums" :class="s.tone">[[ s.count ]]</b>
+        </button>
+      </div>
+
+      <section class="mt-panel">
+        <div class="iam-bar">
+          <input v-model="iam.q" class="mt-input lk-search" placeholder="搜索名字 / 用户名 / IP" aria-label="搜索成员">
+          <select v-model="iam.role" class="mt-select" aria-label="按角色筛选">
+            <option value="">全部角色</option>
+            <option v-for="r in ['owner','admin','operator','viewer']" :key="r" :value="r">[[ roleText(r) ]]</option>
+          </select>
+          <span class="iam-count tnums">[[ iamUsers.length ]] 人</span>
+        </div>
+
+        <!-- 批量操作条: 勾选后出现 -->
+        <div v-if="iam.sel.length" class="iam-bulk" role="region" aria-label="批量操作">
+          <b class="tnums">已选 [[ iam.sel.length ]] 人</b>
+          <select class="mt-select" aria-label="批量改角色" @change="if ($event.target.value) { iamBulk('role', $event.target.value); $event.target.value = '' }">
+            <option value="">改角色…</option>
+            <option v-if="workspace.role==='owner'" value="owner">所有者</option>
+            <option v-for="r in ['admin','operator','viewer']" :key="r" :value="r">[[ roleText(r) ]]</option>
+          </select>
+          <button type="button" class="mt-btn" @click="iamBulk('unlock')">解锁</button>
+          <template v-if="iam.me.platform_admin">
+            <button type="button" class="mt-btn" @click="iamBulk('logout')">强制下线</button>
+            <button type="button" class="mt-btn" @click="iamBulk('disable')">停用</button>
+            <button type="button" class="mt-btn" @click="iamBulk('enable')">启用</button>
+          </template>
+          <button type="button" class="mt-btn danger" @click="iamBulk('remove')">移出工作区</button>
+          <button type="button" class="mt-btn iam-bulk-x" @click="iam.sel = []">取消选择</button>
+        </div>
+
+        <div v-if="iamUsers.length" class="mt-row iam-row mt-row-head">
+          <span class="iam-ck"><input type="checkbox" :checked="iamAllSelected" :indeterminate.prop="iam.sel.length > 0 && !iamAllSelected" @change="iamToggleAll($event.target.checked)" aria-label="全选"></span>
+          <span>成员</span><span>角色</span><span>状态</span><span class="iam-c-login">最近登录</span><span class="iam-c-act">近 30 天操作</span><span class="iam-c-llm">近 30 天模型消耗</span><span></span>
+        </div>
+        <div v-for="u in iamUsers" :key="u.id" class="mt-row iam-row" :class="iam.sel.includes(u.id) ? 'sel' : ''">
+          <span class="iam-ck"><input type="checkbox" :checked="iam.sel.includes(u.id)" :disabled="isMe(u)" @change="iamToggle(u.id)" :aria-label="'选择 ' + u.username"></span>
+          <button type="button" class="iam-who" @click="openIamDetail(u)" :title="'查看 ' + (u.display_name || u.username) + ' 的详情'">
+            <span class="av lg" :class="avTone(u.display_name || u.username)">[[ (u.display_name || u.username).slice(0, 1) ]]</span>
+            <span class="min-w-0">
+              <span class="iam-name">[[ u.display_name || u.username ]]<span v-if="isMe(u)" class="iam-you">（你）</span></span>
+              <span class="iam-sub">@[[ u.username ]]<span v-if="u.platform_admin" class="iam-tag">平台管理员</span></span>
+            </span>
+          </button>
+          <div>
+            <select v-if="canManageMember(u) && !isMe(u)" :value="u.role" @change="changeMemberRole(u, $event.target.value)" class="mt-select iam-role" :aria-label="'修改 ' + u.username + ' 的角色'">
+              <option v-if="workspace.role==='owner'" value="owner">所有者</option>
+              <option value="admin">管理员</option>
+              <option value="operator">成员</option>
+              <option value="viewer">只读</option>
+            </select>
+            <span v-else class="iam-role-text">[[ roleText(u.role) ]]</span>
+          </div>
+          <div class="dp-state" :class="iamStateClass(u.status)" :title="u.status==='locked' ? ('锁定到 ' + localTime(u.locked_until)) : ''"><span class="dot"></span>[[ iamStatusText(u.status) ]]</div>
+          <div class="iam-c-login min-w-0">
+            <div class="text-[13px] text-slate-300 tnums">[[ u.last_login_at ? relTime(u.last_login_at) : '从未登录' ]]</div>
+            <div v-if="u.last_login_ip" class="iam-sub tnums truncate">[[ u.last_login_ip ]]</div>
+          </div>
+          <div class="iam-c-act text-[13px] text-slate-300 tnums">
+            <button v-if="u.actions_30d" type="button" class="dash-link" @click="auditForUser(u.username)" :title="'看 ' + u.username + ' 的操作记录'">[[ u.actions_30d ]] 次</button>
+            <span v-else class="text-slate-500">—</span>
+          </div>
+          <div class="iam-c-llm text-[13px] text-slate-300 tnums" :title="iam.llm[u.username] ? fmtTokens(iam.llm[u.username].tokens) + ' token · ' + iam.llm[u.username].calls + ' 次调用' : '近 30 天没有模型调用'">
+            <template v-if="iam.llm[u.username]">[[ llmMoney(iam.llm[u.username].cost) ]]<div class="iam-sub">[[ fmtTokens(iam.llm[u.username].tokens) ]] token</div></template>
+            <span v-else class="text-slate-500">—</span>
+          </div>
+          <div class="iam-acts">
+            <button v-if="u.status==='locked'" type="button" class="mt-icon" title="解除登录锁定" aria-label="解除登录锁定" @click="iamAction(u, 'unlock')"><i data-lucide="unlock" class="w-4 h-4"></i></button>
+            <button type="button" class="mt-icon" title="编辑" aria-label="编辑" :disabled="!canManageMember(u)" @click="openIamEdit(u)"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button type="button" class="mt-icon" title="移出工作区" aria-label="移出工作区" :disabled="!canManageMember(u) || isMe(u)" @click="deleteUser(u)"><i data-lucide="user-minus" class="w-4 h-4"></i></button>
+            <button type="button" class="mt-icon" title="详情" aria-label="详情" @click="openIamDetail(u)"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div v-if="!iamUsers.length" class="pg-empty">[[ iam.loaded ? '没有符合条件的成员' : '加载中…' ]]</div>
+      </section>
+
+      <section v-if="invites.length" class="mt-panel">
+        <div class="mt-head"><div><h3>待接受的邀请</h3><p>链接用满次数或过期后自动失效</p></div></div>
+        <div v-for="i in invites" :key="i.id" class="mt-row mt-row-invite">
+          <div class="flex items-center gap-3"><span class="av lg ghost"><i data-lucide="link" class="w-4 h-4"></i></span><span class="text-[13px] text-slate-300">邀请链接 #[[ i.id ]]</span></div>
+          <span class="text-[13px] text-slate-300">[[ roleText(i.role) ]]</span>
+          <span class="hide-sm text-[13px] text-slate-500 tnums">已用 [[ i.uses ]] / [[ i.max_uses ]]</span>
+          <span class="hide-sm text-[13px] text-slate-500">[[ expiresIn(i.expires_at) ]]</span>
+          <div class="flex justify-end"><button type="button" class="mt-icon" title="撤销" aria-label="撤销邀请" @click="revokeInvite(i)"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        </div>
+      </section>
+
+      <div class="iam-cols">
+        <section class="mt-panel mt-roles">
+          <div class="mt-head"><div><h3>角色说明</h3><p>角色只在本工作区生效，同一个账号在不同工作区可以是不同角色</p></div></div>
+          <dl>
+            <div><dt>所有者</dt><dd>全部权限，含转让所有者和修改套餐</dd></div>
+            <div><dt>管理员</dt><dd>邀请和移出成员、改角色、解锁、看日志审计、改工作区设置</dd></div>
+            <div><dt>成员</dt><dd>新建项目、提交克隆、部署和导出</dd></div>
+            <div><dt>只读</dt><dd>查看项目、任务、报告和预览</dd></div>
+          </dl>
+        </section>
+        <section class="mt-panel">
+          <div class="mt-head"><div><h3>账号安全策略</h3><p>由平台统一设置</p></div></div>
+          <ul class="iam-policy">
+            <li><span>登录保护</span><b>[[ iam.policy.lock_window_min ]] 分钟内输错 [[ iam.policy.lock_after ]] 次，锁定 [[ iam.policy.lock_minutes ]] 分钟</b></li>
+            <li><span>登录有效期</span><b>[[ iam.policy.session_hours ]] 小时</b></li>
+            <li><span>改密码、停用、强制下线</span><b>立即让该账号所有已登录的设备下线</b></li>
+            <li><span>操作记录保留</span><b>[[ iam.policy.audit_retention_days ? iam.policy.audit_retention_days + ' 天' : '永久' ]]</b></li>
+          </ul>
+        </section>
+      </div>
+    </template>
+  </div>
+</div>

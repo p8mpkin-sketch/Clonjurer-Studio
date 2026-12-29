@@ -1,0 +1,72 @@
+<style>
+body{background:#f4ecdc;display:grid;place-items:center;padding:clamp(16px,5vw,72px);color:#30271e;--coffee:#af592d}
+main{max-width:1100px;width:100%;min-width:0}header,.summary,footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header{padding-bottom:clamp(18px,4vw,36px);border-bottom:2px solid}header p{margin-top:10px;color:#6d5949}
+h1 span{display:inline-block;max-width:100%}h1{font:750 clamp(28px,4vw,54px)/1.22 "Songti SC",serif}svg{width:clamp(72px,12vw,140px);color:#492d1a;flex:none}
+.summary{padding:28px 0;flex-wrap:wrap}dl{margin:0;display:flex;gap:clamp(20px,5vw,66px)}dt{color:#685039;font-size:15px}
+dd{margin:0;display:flex;gap:10px;align-items:baseline}strong{font-size:clamp(36px,5vw,62px);font-weight:570;letter-spacing:-.04em;line-height:1.32}
+#sort{font-weight:550;color:#fffaf2;background:#352920;padding:11px 18px;border-radius:100px;min-width:140px}#sort:hover{background:#794322}
+#box{overflow:auto;padding:8px 0}
+figure{height:clamp(285px,44vh,472px);display:flex;align-items:flex-end;justify-content:space-around;padding:44px 0 48px;position:relative;isolation:isolate}
+figure:before{position:absolute;content:'';inset:44px 0 48px;z-index:-1;background:repeating-linear-gradient(to bottom,#5035162e 0 1px,transparent 1px 25%);border-bottom:2px solid #3a3026}
+.col{height:100%;flex:1;display:flex;align-items:flex-end;position:relative;justify-content:center}
+.bar{width:64%;max-width:128px;min-height:0;background:var(--coffee);border-radius:7px 7px 0 0;position:relative;transition:background-color .2s}
+.col[data-max] .bar{background:#793513}.col:hover .bar,.col:focus-visible .bar{background:#cb7335}
+.bar:before{content:'';position:absolute;inset:6px 7px 0 0;border-radius:0 4px 0 0;border-right:1px solid #fff6df4d}
+.val,.name{position:absolute;white-space:nowrap;left:50%;transform:translateX(-50%);font-size:clamp(16px,2vw,24px);font-variant-numeric:tabular-nums}
+.val{bottom:calc(100% + 5px)}.name{top:calc(100% + 12px);font-size:clamp(14px,1.5vw,18px)}
+footer{border-top:1px solid #bdac93;padding-top:18px;color:#65452b;font-size:15px}output{font-weight:600}footer span{white-space:nowrap}
+@media(max-width:600px){header{gap:10px}h1{font-size:26px}header p{font-size:14px}header div{min-width:0}dl{gap:25px}dt{font-size:14px}dd{gap:6px;font-size:14px}.summary{padding:18px 0;gap:13px}strong{font-size:31px}#sort{border-radius:12px;width:100%;padding:9px 12px}figure{height:clamp(260px,40svh,370px)}footer{font-size:13px;gap:8px}svg{width:64px}}
+</style>
+<main><header><div><h1 data-copy="title"></h1><p data-copy="subtitle"></p></div>
+<svg viewBox="0 0 140 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M17 83Q7 85 12 89C39 108 110 104 126 87Q130 82 101 81" fill="#d4a16b"/>
+<path d="M24 42C28 110 95 112 103 42Z" fill="#fffbec"/><path d="M103 47Q135 40 124 61Q116 74 94 74L98 66Q120 63 117 54Q116 51 101 56" fill="#fffbec"/>
+<ellipse cx="63.5" cy="42" rx="39.5" ry="9" fill="#fffbec"/><ellipse cx="63" cy="44" rx="32" ry="5" fill="#6f3218" stroke="none"/>
+<path d="M48 25C32 9 58 13 47 5M68 26C47 12 84 17 67 3M83 26Q77 21 84 15M37 57Q44 77 62 79" stroke="#a75328"/>
+</svg></header>
+<div class="summary"><dl><div><dt>总计</dt><dd><strong id="sum"></strong><span data-copy="unit"></span></dd></div><div><dt>最高</dt><dd><strong id="top"></strong><span id="peak"></span></dd></div></dl><button id="sort" data-studio="sort" aria-pressed="false">↓　按数值降序</button></div>
+<div id="box"><figure aria-label="分类柱状图"></figure></div>
+<footer><output aria-live="polite"></output><span>单位 · <b data-copy="unit"></b></span></footer></main>
+<script>
+bind();
+const label=$('h1');
+if(label.textContent.length>9){
+ const prefix=D.title.match(/^(.{3,}?)(周[一二三四五六日]|星期|[0-9]{4}年)/);
+ if(prefix)label.replaceChildren(node('span',prefix[1]),document.createElement('wbr'),node('span',D.title.slice(prefix[1].length)));
+ else label.style.fontSize='clamp(21px,3.4vw,42px)';
+}
+if(!/咖啡|饮|茶|杯/.test(D.title+D.subtitle+D.unit))$('header svg').remove();
+const all=D.items,total=+all.reduce((s,i)=>s+i.value,0).toFixed(8),max=Math.max(...all.map(i=>i.value));
+const peak=all.filter(x=>x.value===max).map(x=>x.name).join('、');
+$('#sum').textContent=total;$('#top').textContent=peak;$('#peak').textContent=max+' '+D.unit;
+const fig=$('figure'), sort=$('#sort'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+fig.style.minWidth=all.length*Math.max(51,...all.map(i=>Math.max(i.name.length*17,String(i.value).length*13)+10))+'px';
+function describe(item){$('output').textContent=item.name+'　'+item.value+' '+D.unit+'　占比 '+(total?item.value/total*100:0).toFixed(1)+'%'}
+const cols=all.map((item,i)=>{
+ const el=button(null,()=>describe(item),'col'),bar=node('span',null,'bar','bar');
+ el.setAttribute('aria-label',item.name+' '+item.value+' '+D.unit);
+ if(item.value===max)el.dataset.max='';
+ el.onfocus=el.onpointerenter=()=>describe(item);
+ bar.dataset.value=item.value;bar.style.height=(max?item.value/max:0)*100+'%';
+ bar.append(node('b',item.value,'val'));el.append(bar,node('span',item.name,'name'));fig.append(el);
+ if(!reduced)bar.animate([{height:'0%'},{height:bar.style.height}],{duration:530,delay:i*35,easing:'cubic-bezier(.16,.75,.22,1)',fill:'backwards'});
+ return {el,item,i}
+});
+let desc=false;
+sort.onclick=()=>{
+ desc=!desc;
+ // Keep numeric labels with their category. Sliding columns through one
+ // another makes both labels illegible at the midpoint of a permutation.
+ const order=cols.slice().sort((a,b)=>desc?b.item.value-a.item.value||a.i-b.i:a.i-b.i);
+ order.forEach(({el},i)=>{
+  fig.append(el);
+  if(!reduced)el.querySelector('.bar').animate(
+   [{backgroundColor:'#d99556'}, {backgroundColor:getComputedStyle(el.querySelector('.bar')).backgroundColor}],
+   {duration:350,delay:i*26,easing:'ease-out'}
+  )
+ });
+ sort.textContent=desc?'↺　恢复原序':'↓　按数值降序'; sort.setAttribute('aria-pressed',String(desc));$('output').textContent=desc?'已按数值从高到低排列':'已恢复原始顺序';
+};
+describe(all.find(i=>i.value===max))
+</script>

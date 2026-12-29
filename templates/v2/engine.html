@@ -1,0 +1,79 @@
+<div v-if="view==='browserpool'" class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+  <div class="pg">
+    <div class="pg-head">
+      <div>
+        <h1 class="pg-title">浏览器池</h1>
+        <div class="pg-meta"><span class="live-dot" :class="liveBusy ? 'on' : ''"></span>[[ liveBusy ]] / [[ live.browser.max ]] 个工位在用<template v-if="live.pending_total"> · 排队 [[ live.pending_total ]]</template><template v-if="live.scheduler.paused"> · <b class="text-amber-500">队列已暂停</b></template></div>
+      </div>
+      <div v-if="isPlatformAdmin()" class="flex items-center gap-2">
+        <button type="button" class="mt-btn" @click="togglePause()"><i :data-lucide="live.scheduler.paused ? 'play' : 'pause'" class="w-4 h-4"></i>[[ live.scheduler.paused ? '恢复队列' : '暂停队列' ]]</button>
+        <button type="button" class="mt-btn" @click="poolRestartNow()"><i data-lucide="rotate-cw" class="w-4 h-4"></i>重启浏览器</button>
+      </div>
+    </div>
+
+    <section class="pg-kpis">
+      <div class="pg-kpi">
+        <div class="pg-kpi-label">工位占用</div>
+        <div class="pg-kpi-num">[[ liveBusy ]]<small>/ [[ live.browser.max ]]</small></div>
+        <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline :points="liveSpark.busy"/></svg>
+      </div>
+      <div class="pg-kpi">
+        <div class="pg-kpi-label">排队</div>
+        <div class="pg-kpi-num">[[ live.pending_total ]]</div>
+        <svg class="spark alt" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline :points="liveSpark.queue"/></svg>
+      </div>
+      <div class="pg-kpi">
+        <div class="pg-kpi-label">近 1 小时</div>
+        <div class="pg-kpi-num">[[ live.throughput.completed ]]<small>完成</small></div>
+        <div class="pg-kpi-sub"><template v-if="live.throughput.failed"><span class="text-rose-400">[[ live.throughput.failed ]] 失败</span> · </template>单站中位 [[ live.median_s ? fmtDur(live.median_s) : '—' ]]</div>
+      </div>
+      <div class="pg-kpi">
+        <div class="pg-kpi-label">浏览器进程</div>
+        <div class="pg-kpi-num">[[ live.procs.rss_mb >= 1024 ? (live.procs.rss_mb / 1024).toFixed(1) : live.procs.rss_mb ]]<small>[[ live.procs.rss_mb >= 1024 ? 'GB' : 'MB' ]]</small></div>
+        <div class="pg-kpi-sub">[[ live.procs.count ]] 个进程 · CPU [[ live.procs.cpu ]]% · 本机负载 [[ live.host.load_pct ]]%</div>
+      </div>
+    </section>
+
+    <section class="mt-panel">
+      <div class="mt-head"><div><h2>工位</h2></div></div>
+      <div v-for="w in live.workers" :key="w.index" class="lane" :class="w.busy ? 'busy' : ''">
+        <span class="lane-no">[[ w.index + 1 ]]</span>
+        <template v-if="w.busy && w.task_id && liveById[w.task_id]">
+          <div class="lane-main" @click="openTaskDetail({ id: w.task_id })">
+            <div class="lane-title"><b>[[ liveById[w.task_id].domain ]]</b><span>#[[ w.task_id ]] · [[ liveById[w.task_id].stage || '准备中' ]]</span></div>
+            <div class="lane-bar"><span :style="{ width: (liveById[w.task_id].progress || 2) + '%' }"></span></div>
+          </div>
+          <div class="lane-time"><b>[[ fmtDur(liveById[w.task_id].elapsed_s) ]]</b><small v-if="liveById[w.task_id].eta_s != null">[[ etaText(liveById[w.task_id].eta_s) ]]</small></div>
+        </template>
+        <template v-else-if="w.busy">
+          <div class="lane-main"><div class="lane-title"><b>其他工作区的任务</b><span>已运行 [[ fmtDur(w.elapsed_s) ]]</span></div><div class="lane-bar muted"><span style="width:100%"></span></div></div>
+          <div class="lane-time"></div>
+        </template>
+        <template v-else>
+          <div class="lane-main"><div class="lane-title idle"><b>空闲</b></div></div>
+          <div class="lane-time"></div>
+        </template>
+      </div>
+    </section>
+
+    <div class="pg-cols">
+      <section class="mt-panel">
+        <div class="mt-head"><div><h2>排队中</h2><p v-if="live.pending_total">按先后顺序，空出工位就开始</p></div></div>
+        <div v-for="(t, i) in live.pending" :key="t.id" class="mt-line">
+          <span class="mt-line-no">[[ i + 1 ]]</span><span class="truncate flex-1">[[ t.domain ]]</span><span class="mt-line-meta truncate">[[ t.batch_name ]]</span>
+        </div>
+        <div v-if="live.pending_total > live.pending.length" class="mt-line mt-line-more">还有 [[ live.pending_total - live.pending.length ]] 个</div>
+        <div v-if="!live.pending_total" class="pg-empty">没有排队的任务</div>
+      </section>
+      <section class="mt-panel">
+        <div class="mt-head"><div><h2>资源缓存</h2><p>同一个字体、脚本只下载一次，各次克隆共享</p></div>
+          <button v-if="isPlatformAdmin()" type="button" class="mt-btn" @click="clearCasNow()">清空</button></div>
+        <div class="pg-stats">
+          <div><span>命中率</span><b>[[ telemetry.cas.hit_rate || 0 ]]%</b></div>
+          <div><span>缓存文件</span><b>[[ fmtNum(telemetry.cas.assets || 0) ]]</b></div>
+          <div><span>磁盘剩余</span><b>[[ live.host.disk.free_gb != null ? live.host.disk.free_gb + ' GB' : '—' ]]</b></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
