@@ -1,0 +1,93 @@
+{
+  "prior": {
+    "sites": 20,
+    "seconds": 122.937,
+    "median_s": 5.647,
+    "score": 90.03,
+    "paired": 89.21,
+    "rounds": [
+      90.03
+    ],
+    "paired_rounds": [
+      89.21
+    ],
+    "independent_repeat": 90.03,
+    "pass": 38,
+    "exact": 38,
+    "checks": 40,
+    "startup_median": 0.295,
+    "page_errors": 18
+  },
+  "new": {
+    "sites": 20,
+    "seconds": 102.247,
+    "median_s": 4.835,
+    "score": 97.4317,
+    "paired": 99.1317,
+    "rounds": [
+      97.42,
+      97.41,
+      97.465
+    ],
+    "paired_rounds": [
+      99.115,
+      99.16,
+      99.12
+    ],
+    "independent_repeat": 97.5467,
+    "pass": 120,
+    "exact": 120,
+    "checks": 120,
+    "startup_median": 0.3065,
+    "page_errors": 0
+  },
+  "browsertrix": {
+    "sites": 20,
+    "seconds": 212.717,
+    "median_s": 8.5765,
+    "score": 95.94,
+    "paired": null,
+    "rounds": [
+      95.95,
+      95.98,
+      95.89
+    ],
+    "paired_rounds": null,
+    "independent_repeat": 95.745,
+    "pass": 114,
+    "exact": 99,
+    "checks": 120,
+    "startup_median": null,
+    "page_errors": null
+  },
+  "historical_http": 93.445,
+  "source_at_capture": 96.96,
+  "paired_ge98": 19,
+  "speed_wins": 18,
+  "control": [
+    98.17,
+    98.02
+  ],
+  "all": {
+    "wins": 4,
+    "ties": 10,
+    "losses": 6,
+    "count_ge98": 14
+  },
+  "previous_10": {
+    "wins": 1,
+    "ties": 8,
+    "losses": 1,
+    "count_ge98": 10
+  },
+  "startup_max_s": 0.575,
+  "iteration": 12,
+  "verified_files": 2205,
+  "timing_repeats": {
+    "seconds": {
+      "delivery": 102.247
+    },
+    "median_s": 102.247,
+    "fast_path_count": 20
+  }
+}

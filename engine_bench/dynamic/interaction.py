@@ -166,7 +166,7 @@ SIGNAL = r"""(e,k)=>{
 }"""
 
 
-def run(page, url, n):
+def run(page, url, n, on_ready=None):
     result = []
     page.set_default_timeout(3200)
     try:
@@ -174,6 +174,8 @@ def run(page, url, n):
         if resp is None or not resp.ok:
             raise ValueError("HTTP error")
         page.wait_for_timeout(2400)
+        if on_ready is not None:
+            on_ready(page)
     except Exception as ex:
         return dict(status=type(ex).__name__, steps=[])
     for name, target, key, *opts in ACTIONS[n]:

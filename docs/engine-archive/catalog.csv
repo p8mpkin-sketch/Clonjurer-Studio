@@ -1,0 +1,16 @@
+tool,step,count,ordered_digest,sorted_digest,same_multiset
+source,initial,274,38b7f376493ad94c,959f503c1b30f0aa,True
+source,react,14,d7d766dcd38734ee,d67436c1870635ba,True
+source,clear,274,38b7f376493ad94c,959f503c1b30f0aa,True
+source-repeat,initial,274,38b7f376493ad94c,959f503c1b30f0aa,True
+source-repeat,react,14,d7d766dcd38734ee,d67436c1870635ba,True
+source-repeat,clear,274,38b7f376493ad94c,959f503c1b30f0aa,True
+new,initial,274,38b7f376493ad94c,959f503c1b30f0aa,True
+new,react,14,d7d766dcd38734ee,d67436c1870635ba,True
+new,clear,274,38b7f376493ad94c,959f503c1b30f0aa,True
+browsertrix,initial,274,38b7f376493ad94c,959f503c1b30f0aa,True
+browsertrix,react,14,d7d766dcd38734ee,d67436c1870635ba,True
+browsertrix,clear,274,38b7f376493ad94c,959f503c1b30f0aa,True
+before,initial,274,38b7f376493ad94c,959f503c1b30f0aa,True
+before,react,14,d7d766dcd38734ee,d67436c1870635ba,True
+before,clear,274,38b7f376493ad94c,959f503c1b30f0aa,True

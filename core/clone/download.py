@@ -865,7 +865,31 @@ class DownloadMixin:
         里脚本照原路径请求只能 404; 同源的落到工作空间同路径, 沙盒与交付工程都直接命中。"""
         host = urlsplit(self._target).netloc
         n = 0
-        for url, kind in list(self._live_seen.items()):
+        resources = dict(self._live_seen)
+        if getattr(self, "cfg", {}).get("offline_demo") and (self.ws / "offline-demo.zip").is_file():
+            from core.clone.demo import permitted
+            from core.clone.demo_http import PUBLIC_CHUNK, SVELTE_CHUNK, VERSIONED_STYLE
+
+            if permitted(self.cfg, self._target):
+                # Prefetched chunks can be classified as "other" and omitted
+                # from the script event stream. Reuse only versioned static resources.
+                extra = total = 0
+                for url, item in results.items():
+                    if extra >= 48:
+                        break
+                    parts = urlsplit(url)
+                    style = item.get("cat") in ("css", "fonts") and VERSIONED_STYLE.fullmatch(parts.path)
+                    script = item.get("cat") == "js" and resources.get(url) != "script" and (
+                        PUBLIC_CHUNK.fullmatch(parts.path) or SVELTE_CHUNK.fullmatch(parts.path))
+                    if not (script or style):
+                        continue
+                    size = item.get("size", 0)
+                    if (parts.scheme == "https" and parts.netloc == host and not parts.query
+                            and 0 < size <= 8 * 1024**2 - total):
+                        resources[url] = "script" if script else "runtime"
+                        extra += 1
+                        total += size
+        for url, kind in resources.items():
             # script: 脚本按拼出的路径动态插入的库(苹果播放器按 /ac/libs/hls.js/<ver>/hls.js
             # 现拼地址加载): 缺了它播放器在克隆里 Promise 自旋, 整页主线程卡死
             if kind not in ("runtime", "media", "script"):

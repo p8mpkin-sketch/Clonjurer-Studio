@@ -65,6 +65,7 @@ export const defaults = () => ({
   mock_api: true,
   disable_hydration: false,
   offline_demo: false,
+  archive_first: false,
   proxy_fallback: false,
   similarity: true,
   interaction_sim: false,

@@ -1,0 +1,7 @@
+set,step,count,same_membership,same_order
+cold2,initial,274,True,True
+cold2,react,14,True,True
+cold2,clear,274,True,True
+cold3,initial,274,True,True
+cold3,react,14,True,True
+cold3,clear,274,True,True

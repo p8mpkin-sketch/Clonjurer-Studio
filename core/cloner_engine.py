@@ -822,6 +822,12 @@ class ClonerEngine(CaptureMixin, DownloadMixin, LocalizeMixin, ScoringMixin):
         exec_started = time.time()
         viewport = config.VIEWPORTS.get(self.cfg.get("viewport", "desktop"),
                                         config.VIEWPORTS["desktop"])
+        if self.cfg.get("archive_first") and not self._edition_child:
+            from core.clone.archive import attempt
+            result = attempt(self, origin, viewport)
+            if result is not None:
+                packed, routes, report = result
+                return self._complete_export(origin, routes, packed, [], set(), report["score"], report)
         ctx_headers = {}
         if self.cfg.get("cookie"):
             ctx_headers["Cookie"] = self.cfg["cookie"]
@@ -981,6 +987,13 @@ class ClonerEngine(CaptureMixin, DownloadMixin, LocalizeMixin, ScoringMixin):
             if rescued:
                 self.log("SMART-DL", f"活体差集回补: 追加 {rescued} 个浏览器实际加载过的资源")
 
+            from core.clone import image_sets
+            try:
+                image_aliases = image_sets.mirror(self, ctx, origin, results)
+                if image_aliases:
+                    self.log("SMART-DL", f"动态图集保留 {image_aliases} 个原路径")
+            except (OSError, ValueError, KeyError) as exc:
+                self.log("WARN", f"动态图集补全跳过 ({type(exc).__name__})")
             mirrored = self._mirror_runtime_paths(results)
             if mirrored:
                 self.log("SMART-DL", f"运行时路径镜像: {mirrored} 个脚本拼址加载的资源按原路径落盘"
@@ -1167,13 +1180,26 @@ class ClonerEngine(CaptureMixin, DownloadMixin, LocalizeMixin, ScoringMixin):
         with suppress(OSError):
             (self.ws / "known_dead.json").write_text(
                 json.dumps(dead_paths, ensure_ascii=False), encoding="utf-8")
-        zip_path = flask_generator.generate_project(
-            self.task_id, origin, self.ws, pages_map,
-            mock_entries, bool(self.cfg.get("proxy_fallback", True)),
-        )
+        if getattr(self, "_archive_fallback", False) and (self.ws / "offline-demo.zip").is_file():
+            from core.clone.archive import build_fallback
+            zip_path = build_fallback(self, origin, viewport, pages_map, mock_entries)
+        else:
+            zip_path = flask_generator.generate_project(
+                self.task_id, origin, self.ws, pages_map,
+                mock_entries, bool(self.cfg.get("proxy_fallback", True)),
+            )
         self.log("BUILD", f"Flask 工程已生成: {zip_path.name}")
 
+        self._complete_export(origin, pages_map, zip_path, mock_entries, dead_paths, score, detail)
+
+    def _complete_export(self, origin, pages_map, zip_path, mock_entries, dead_paths, score, detail):
         stats = self._collect_stats()
+        if getattr(self, "_archive_probe", None):
+            stats["archive_first"] = True
+            stats["archive_probe"] = self._archive_probe
+            stats["assets_total"] = self._archive_probe["responses"] - 1
+        if getattr(self, "_delivery_probe", None):
+            stats["delivery_probe"] = self._delivery_probe
         stats["api"] = len(mock_entries)
         # 部署隐患审计(交付侧度量, 评分口径之外): 交付首页里仍会阻塞首屏的未本地化脚本/样式。
         # 此前评分只量克隆耗时与还原度, 离线渲染对非本地请求瞬时 abort, 交付产物却等满代理
@@ -1306,6 +1332,13 @@ class ClonerEngine(CaptureMixin, DownloadMixin, LocalizeMixin, ScoringMixin):
         """克隆页交互可用检查: 交付入口页走本地沙盒, 原站走外网; 出错或超时返回 None(不影响交付)。"""
         try:
             from core.clone.support import _LocalPreviewServer
+            delivery = getattr(self, "_archive_probe", None) or getattr(self, "_delivery_probe", None)
+            if delivery and not delivery.get("unavailable"):
+                return interaction_check.check(
+                    lambda vp: self.pool.context(viewport=vp, service_workers="block", accept_downloads=False),
+                    self.task["target_url"], "", delivery["viewport"], limit=10,
+                    delivery_dir=self.ws / "flask_app",
+                    budget_s=float(getattr(config, "INTERACTION_CHECK_BUDGET", 45)), log=self.log)
             server = _LocalPreviewServer(self.ws)
             server.start()
             try:

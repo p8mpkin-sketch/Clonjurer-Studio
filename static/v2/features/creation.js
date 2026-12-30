@@ -12,6 +12,9 @@ export default {
       disable_hydration: this.form.disableHydration,
       offline_demo: this.form.offlineDemo && this.form.mode === 'single' &&
         !this.form.package && !this.form.disableHydration && !this.form.proxy,
+      archive_first: Boolean(this.form.archiveFirst && this.form.offlineDemo && this.form.similarity &&
+        !this.form.aiRepair && this.form.mode === 'single' && !this.form.package &&
+        !this.form.disableHydration && !this.form.proxy),
       similarity: this.form.similarity,
       ai_vision_repair: this.form.aiRepair,
       interaction_sim: false,

@@ -18,7 +18,10 @@
         <div><h3>[[ conclusion ]]</h3><p>[[ advice ]]</p></div>
       </div>
       <p class="error" v-if="detail.stats.history_error">此版本归档失败，仍可下载 ZIP。请检查历史目录权限和磁盘空间。</p>
-      <p class="hint" v-if="detail.has_local_project">下载并解压 ZIP，运行工程内的 <code>run.sh</code> 或 <code>run.bat</code>，在本机打开交互版。在线预览显示快照。</p>
+      <p class="hint" v-if="detail.has_local_project && detail.stats?.archive_probe?.metric==='http_first_viewport'">评分来自本机 HTTP 首屏。解压 ZIP，运行 <code>bash run.sh</code> 或 Windows 的 <code>run.bat</code>，打开终端显示的本机地址。首次启动需安装依赖，在线预览为静态快照。</p>
+      <p class="hint" v-else-if="detail.stats?.delivery_probe?.unavailable">独立交互版未通过本机 HTTP 验证，下载包仅含常规工程。具体原因见任务日志。</p>
+      <p class="hint" v-else-if="detail.stats?.archive_first">旧归档评分仅覆盖隔离播放时的首屏。下载 ZIP 后在 New 项目目录运行 <code>python tools/play_demo.py 文件.zip</code> 断网交互。在线预览为静态快照。</p>
+      <p class="hint" v-else-if="detail.has_local_project">下载并解压 ZIP，运行工程内的 <code>run.sh</code> 或 <code>run.bat</code>，在本机打开交互版。在线预览显示快照。</p>
       <p class="hint" v-else-if="detail.has_offline_demo">ZIP 含断网交互演示。在本机项目目录运行 <code>python tools/play_demo.py 下载的文件.zip</code>。在线预览显示常规工程。</p>
       <p class="hint" v-else-if="detail.clone_options?.offline_demo">此页未能生成断网演示。可下载常规工程，具体原因见任务日志。</p>
       <div class="line result-actions">

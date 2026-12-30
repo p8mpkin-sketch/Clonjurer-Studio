@@ -12,10 +12,10 @@ from cases import CASES, DYNAMIC, STATIC
 SIZES = ["wide", "narrow"]
 
 
-def validate(rows, rounds, cases):
+def validate(rows, rounds, cases, tools=TOOLS):
     counts = Counter((r["case"], r["tool"], r["rep"]) for r in rows)
     expected = Counter(
-        (n, t, str(i + 1)) for n in cases for t in TOOLS for i in range(rounds)
+        (n, t, str(i + 1)) for n in cases for t in tools for i in range(rounds)
     )
     if counts != expected:
         raise ValueError(
@@ -77,6 +77,7 @@ def main():
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
     parser.add_argument("--detail", action="store_true")
+    parser.add_argument("--tools", nargs="+", choices=TOOLS, default=TOOLS)
     parser.add_argument(
         "--history",
         action="store_true",
@@ -85,16 +86,16 @@ def main():
     args = parser.parse_args()
     with args.file.open(newline="") as f:
         rows = list(csv.DictReader(f))
-    validate(rows, args.rounds, args.cases)
-    tools = TOOLS
+    validate(rows, args.rounds, args.cases, args.tools)
+    tools = args.tools
     if args.history:
-        tools = ["clonjurer", "verified"]
+        tools = [name for name in args.tools if name in ("clonjurer", "verified")]
         for row in rows:
             if row["tool"] in tools:
                 for size in SIZES:
                     for suffix in ("_pct", "_steps"):
                         row[size + suffix] = row["history_" + size + suffix]
-        validate(rows, args.rounds, args.cases)
+        validate(rows, args.rounds, args.cases, args.tools)
     for name in ["all"] + (args.cases if args.detail else []):
         print(
             name,

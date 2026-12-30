@@ -1,0 +1,21 @@
+id,category,url,tool,export,seconds,replay,score,changed_pct,actions,exact,pass_count,match,step_1,step_2
+1,白板绘图,https://excalidraw.com/,iteration5,ok,4.415,ok,99.7,0.013,++,2,2,++,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,iteration5,ok,6.054,ok,98.8,0.031,++,2,2,++,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,iteration5,ok,6.638,ok,99.7,0.111,++,2,2,++,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,iteration5,ok,5.107,ok,82.0,1.26,++,2,2,++,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,iteration5,ok,4.229,ok,100.0,0.019,++,2,2,++,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,iteration5,ok,4.028,ok,99.8,0.012,++,2,2,++,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,iteration5,ok,4.796,ok,99.8,0.013,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,iteration5,ok,6.656,ok,96.9,0.989,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,iteration5,ok,10.145,ok,99.5,0.098,++,2,2,++,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,iteration5,ok,10.202,ok,99.7,0.012,++,2,2,++,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,iteration5,ok,5.983,ok,94.9,0.457,++,2,2,++,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,iteration5,ok,4.21,ok,99.8,0.012,++,2,2,++,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,iteration5,ok,4.707,ok,99.8,0.012,++,2,2,++,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,iteration5,ok,5.236,ok,96.6,0.521,++,2,2,++,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,iteration5,ok,6.125,ok,98.8,0.458,++,2,2,++,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,iteration5,ok,3.638,ok,99.6,0.012,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,iteration5,ok,4.571,ok,99.7,0.013,++,2,2,++,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,iteration5,ok,6.164,ok,99.7,0.012,++,2,2,++,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,iteration5,ok,6.614,ok,99.8,0.013,++,2,2,++,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,iteration5,ok,4.448,ok,93.8,0.926,++,2,2,++,下一页,上一页

@@ -10,7 +10,9 @@
     <label class="check"><input type="checkbox" v-model="config.proxy_fallback">缺少资源时允许联网回源</label>
     <template v-if="config.mode==='single' && !config.package && !config.disable_hydration && !config.proxy_fallback">
       <label class="check"><input type="checkbox" v-model="config.offline_demo">附加本地交互演示</label>
-      <p v-if="config.offline_demo" class="hint">仅用于已获授权的公开 HTTPS 示例页。演示在独立浏览器中断网运行，不支持登录和提交表单。下载后使用项目的 tools/play_demo.py 打开。</p>
+      <label v-if="config.offline_demo && config.similarity" class="check"><input type="checkbox" v-model="config.archive_first">优先快速归档</label>
+      <p v-if="config.offline_demo && config.archive_first && config.similarity" class="hint">构建时通过本机 HTTP 检查当前视口首屏。未通过时自动尝试完整构建。在线分享为静态快照。</p>
+      <p v-if="config.offline_demo" class="hint">仅用于已获授权的公开 HTTPS 示例页。解压后运行工程内的启动脚本，用本机地址打开交互版。演示不支持登录或提交表单。</p>
     </template>
     <p class="hint">当前设置用于本次提交。网站工程为 ZIP，桌面及 Android 安装包需要对应的本机工具链。</p>
     <div class="bottom"><button type="button" class="quiet" @click="configure">更多配置 ↗</button><button type="button" class="quiet" @click="restore">恢复默认</button><button class="primary">完成</button></div>

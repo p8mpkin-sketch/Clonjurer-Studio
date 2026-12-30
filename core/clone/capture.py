@@ -341,6 +341,59 @@ FIXED_HIDE_JS = r"""
 """
 
 
+# Keep the same sample positions. A quiet intermediate viewport can advance
+# early. Never shorten the first, last or expanding steps of a feed.
+SCROLL_STEP_JS = r"""async ([position, quick]) => {
+  const root = document.documentElement, initial = root.scrollHeight;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const start = performance.now();
+  const interior = quick && position > 900 && position + 2 * innerHeight < initial &&
+      document.readyState === 'complete' && document.fonts?.status === 'loaded';
+  let changed = false, observer, frames = 0;
+  if (interior) {
+    observer = new MutationObserver(() => { changed = true; });
+    observer.observe(root, {subtree:true,childList:true,characterData:true,
+      attributes:true,attributeFilter:['src','srcset','width','height','aria-busy']});
+    requestAnimationFrame(() => { frames++; requestAnimationFrame(() => frames++); });
+  }
+  try {
+    window.scrollTo(0,position);
+    if (interior) {
+      await wait(100);
+      if (!changed && frames >= 2 && Math.abs(scrollY-position)<2 &&
+          root.scrollHeight===initial && !document.querySelector('[aria-busy=true],[role=progressbar],[data-loading=true]') &&
+          !Array.from(document.images).some(img=>{
+            if (img.complete || !img.currentSrc) return false;
+            const box=img.getBoundingClientRect();
+            return box.top < innerHeight && box.bottom > 0;
+          })) return initial;
+    }
+    await wait(Math.max(0,320 - (performance.now()-start)));
+    return root.scrollHeight;
+  } finally { observer?.disconnect(); }
+}"""
+
+RESIZE_STABLE_JS = r"""() => new Promise(resolve => {
+  const start = performance.now();
+  let last = start, previous, hits = 0;
+  const observer = new MutationObserver(() => { last = performance.now(); hits = 0; });
+  observer.observe(document.documentElement, {subtree:true, childList:true, characterData:true,
+      attributes:true, attributeFilter:['class','style','src','width','height']});
+  function poll() {
+    const now = performance.now(), root = document.documentElement;
+    const current = [innerWidth, root.scrollWidth, root.scrollHeight,
+        document.images.length, document.body?.innerText.length,
+        document.querySelectorAll('button,input,select,textarea').length].join('/');
+    if (previous !== current) { previous = current; last = now; hits = 0; }
+    const still = ++hits >= 3 && now - last >= 320 && document.fonts.status === 'loaded'
+        && !Array.from(document.images).some(i => i.currentSrc && !i.complete && i.loading !== 'lazy');
+    if (still || now - start >= 1750) { observer.disconnect(); resolve(still); }
+    else setTimeout(poll, 80);
+  }
+  poll();
+})"""
+
+
 class CaptureMixin:
 
     def _full_shot(self, page, path, label="截图", _fresh=False):
@@ -733,6 +786,27 @@ class CaptureMixin:
         self._cv_extra_ctx.append(ctx)
         return self._seed_page(ctx.new_page())
 
+    def _begin_view(self, child, url):
+        # Dispatch all first loads before awaiting their commits. Waiting for "load"
+        # alone on a new tab would incorrectly accept the initial about:blank.
+        if config.ADAPTIVE_CAPTURE and config.NARROW_PARALLEL_WAITS and url.startswith(("http://","https://")):
+            child.evaluate("url => { location.replace(url); }", url)
+            self._pending_views[child] = url
+        else:
+            child.goto(url, wait_until="commit", timeout=10000)
+
+    def _join_view(self, child, budget):
+        url = getattr(self, "_pending_views", {}).pop(child, None)
+        if url is None:
+            return
+        try:
+            child.wait_for_url(lambda u: u.startswith(("http://","https://")), wait_until="commit",
+                               timeout=int(min(5, budget) * 1000))
+        except Exception:
+            if child.url.startswith(("http://", "https://")):
+                return
+            child.goto(url, wait_until="commit", timeout=int(min(5, budget) * 1000))
+
     def _start_narrow_loads(self, page, height):
         """同上下文另开平板/手机宽的页面重新加载目标页(只等到响应提交, 与主页后续采集并行):
         只在加载时按宽度写一次的内联样式, 缩放采不到, 要靠窄屏首载对照(见 CV_EMIT_JS)。"""
@@ -742,6 +816,7 @@ class CaptureMixin:
         self._cv_pair = {}
         self._cv_pair_read = {}
         self._cv_main_page = page
+        self._pending_views = {}
         for tag, w in (("t", 768), ("m", 390)):
             p2 = None
             try:
@@ -763,7 +838,7 @@ class CaptureMixin:
                             # 手机 UA 页跳到别的文档时它要顶替成手机段来源, 窄屏才加载的图同样要登记
                             p4.on("response", lambda r, pp=p4: self._on_narrow_response(r, pp))
                             p4.set_viewport_size({"width": w, "height": height})
-                            p4.goto(page.url, wait_until="commit", timeout=10000)
+                            self._begin_view(p4, page.url)
                             self._cv_mdesk = p4
                         except Exception as exc:   # noqa: BLE001 可有可无
                             self.log("WARN", f"桌面 UA 窄屏对照页启动失败: {str(exc)[:120]}")
@@ -773,7 +848,7 @@ class CaptureMixin:
                 # 进不了活体回补, 克隆在手机宽度下整块裂图(wix 手机首屏 ~40 分)
                 p2.on("response", lambda r, pp=p2: self._on_narrow_response(r, pp))
                 p2.set_viewport_size({"width": w, "height": height})
-                p2.goto(page.url, wait_until="commit", timeout=10000)
+                self._begin_view(p2, page.url)
                 self._cv_pages.append((tag, p2))
                 # 手机页旁再开一张 0.92 倍宽的首载对照页(同上下文): 只在加载时按宽度写一次的内联尺寸(wix 图片组件
                 # 的 height px)缩放不会重写, 同页三点采样看不出; 两张不同宽度的首载页对照才认得出同比
@@ -783,7 +858,7 @@ class CaptureMixin:
                         p3 = self._seed_page(p2.context.new_page())
                         p3.on("response", lambda r, pp=p3: self._on_narrow_response(r, pp))
                         p3.set_viewport_size({"width": w2, "height": height})
-                        p3.goto(page.url, wait_until="commit", timeout=10000)
+                        self._begin_view(p3, page.url)
                         self._cv_pair[tag] = (p3, w2)
                     except Exception as exc:   # noqa: BLE001 对照页可有可无
                         self.log("WARN", f"窄屏首载对照页({w2}px)启动失败: {str(exc)[:120]}")
@@ -844,6 +919,8 @@ class CaptureMixin:
             for pp in allp:
                 with suppress(Exception):
                     left = max(0.5, budget_s - (time.monotonic() - t0))
+                    self._join_view(pp, left)
+                    left = max(0.5, budget_s - (time.monotonic() - t0))
                     pp.wait_for_load_state("load", timeout=int(left * 1000))
                     CaptureMixin._kick_quiet(pp)
         t_pre = time.monotonic() - t0
@@ -882,6 +959,8 @@ class CaptureMixin:
                 _c2 = time.monotonic()
                 if self.cfg.get("viewport_variants", True):
                     CaptureMixin._start_settle_narrow(p2)
+                    if config.ADAPTIVE_CAPTURE and config.NARROW_PARALLEL_WAITS:
+                        CaptureMixin._kick_settle_tail(p2)
                 csteps.append(f"{tag} 加载 {_c0 - _cl:.1f}/静置 {_c1 - _c0:.1f}/读路径 {_c2 - _c1:.1f}s")
             except Exception as exc:
                 self.log("WARN", f"窄屏首载页 {tag} 在 {budget_s:.0f}s 预算内未加载完, 放弃({type(exc).__name__}): "
@@ -1033,6 +1112,7 @@ class CaptureMixin:
                 self._fresh_storage = list(getattr(self, "_fresh_storage", None) or []) + [st]
 
     def _close_narrow_loads(self):
+        self._pending_views = {}
         for _tag, p2 in getattr(self, "_cv_pages", []) or []:
             self._grab_fresh_storage(p2)
             self._diag_mark(f"关窄屏首载页 {_tag}")
@@ -1171,9 +1251,18 @@ class CaptureMixin:
             _t = time.monotonic()
             for w in (int(round(w1 * 0.92)), int(round(w1 * 1.128)), w1):
                 p2.set_viewport_size({"width": w, "height": h})
-                p2.wait_for_timeout(250)
+                if not config.ADAPTIVE_CAPTURE or unstable:
+                    p2.wait_for_timeout(250)
                 _t, ft["改宽"] = time.monotonic(), ft["改宽"] + time.monotonic() - _t
-                if not unstable and getattr(config, "NARROW_PARALLEL_WAITS", False):
+                if not unstable and config.ADAPTIVE_CAPTURE and config.NARROW_PARALLEL_WAITS:
+                    # Observe the new layout immediately. If fonts, images or the DOM
+                    # change during resize, extend the quiet window up to 1.75s.
+                    try:
+                        p2.evaluate(RESIZE_STABLE_JS)
+                    except Exception:
+                        p2.evaluate(NARROW_STABLE_JS, 1500)
+                    _t, ft["静置"] = time.monotonic(), ft["静置"] + time.monotonic() - _t
+                elif not unstable and getattr(config, "NARROW_PARALLEL_WAITS", False):
                     # 静置(无样式/class/结构变动 300ms)与稳定(文字/图/控件计数连续不变)同时等, 取两者都到
                     with suppress(Exception):
                         p2.evaluate("([q, s]) => Promise.all([(0, eval)(q)(300), (0, eval)(s)(1500)])",
@@ -1294,7 +1383,7 @@ class CaptureMixin:
             return 0
         main = page.evaluate(CV_PATHS_JS) or {}
         pages = dict(getattr(self, "_cv_pages", []) or [])
-        if getattr(config, "NARROW_PARALLEL_WAITS", False):
+        if not config.ADAPTIVE_CAPTURE and getattr(config, "NARROW_PARALLEL_WAITS", False):
             # 各页「滚完 → 400ms → 回顶 → 静置 → 稳定」原本逐页阻塞等(平板等完才轮到手机), 改为先在每张页里同时起这条链,
             # 逐页处理时只取结果; 网络静置仍逐页等(之后若真等了才重测稳定)
             for p2 in pages.values():
@@ -1921,8 +2010,6 @@ class CaptureMixin:
         self._src_html = None
         try:
             _resp = page.goto(url, wait_until="domcontentloaded", timeout=config.PAGELOAD_TIMEOUT)
-            with suppress(Exception):
-                self._src_html = _resp.text() if _resp is not None else None
         except Exception as exc:
             # 首导航瞬时失败(超时/连接抖动): 先用轻量请求探测网络层可达性 ——
             # 不可达(DNS/连接/超时)直接判失败, 不再白等第二个 45s 导航;
@@ -1934,9 +2021,19 @@ class CaptureMixin:
                     raise TargetUnreachable(f"目标不可达(网络层): {reason}; 首导航: "
                                             f"{type(exc).__name__}: {str(exc)[:200]}") from exc
                 self.log("RENDER", f"首导航失败({type(exc).__name__}), 目标可达, 重试一次")
-                page.goto(url, wait_until="domcontentloaded", timeout=config.PAGELOAD_TIMEOUT)
+                if demo is not None:
+                    demo.finished.clear()
+                    # A document retry can otherwise reuse Chromium cache entries
+                    # for which Playwright no longer has a readable response body.
+                    if getattr(self, "_archive_fallback", False):
+                        page.route("**/*", lambda route: route.fallback())
+                _resp = page.goto(url, wait_until="domcontentloaded", timeout=config.PAGELOAD_TIMEOUT)
             else:
                 raise
+        # Use the committed response on both paths. A successful retry must not
+        # silently fall back to a scriptless snapshot.
+        with suppress(Exception):
+            self._src_html = _resp.text() if _resp is not None else None
         if screenshot and getattr(config, "VIEWPORT_RELOAD_EARLY", True) \
                 and (os.cpu_count() or 1) >= getattr(config, "VIEWPORT_RELOAD_EARLY_MIN_CPUS", 8):
             # 窄屏首载对照页提前到主页导航提交后就发起: 与主页静置/懒加载滚动/多视口采集并行加载,
@@ -1971,6 +2068,9 @@ class CaptureMixin:
                 self._runtime_hits = set(rt)
                 if rt:
                     self.log("PATTERN", f"活体运行时证据: {', '.join(rt)}")
+        if demo is not None and getattr(self, "_archive_fallback", False):
+            with suppress(Exception):
+                page.screenshot(path=self.ws / "http_source.png", animations="disabled", timeout=9500)
         tp = self._phase("采集-导航", t_nav_m)
         # 就绪时页面里的脚本数与同源以外的子资源: 序列化过薄时据此区分"本来就小的纯静态页"与"脚本壳被清空"
         n_scripts = n_els_ready = None
@@ -2023,8 +2123,20 @@ class CaptureMixin:
         else:
             self._auto_scroll(page)
             self.log("RENDER", f"懒加载与滚动完成 {time.time() - t_nav:.1f}s")
-        self._settle_main_page(page, static_ready)
+        settled = self._settle_main_page(page, static_ready)
+        settled_url = page.url
         tp = self._phase("采集-懒加载滚动", tp)
+        prepared_views = None
+        if (screenshot and config.ADAPTIVE_CAPTURE and config.NARROW_PARALLEL_WAITS
+                and getattr(self, "_cv_pages", None)):
+            # Let independent tabs scroll and settle while the desktop tab is
+            # resized, restored and photographed. Only read committed documents.
+            with suppress(Exception):
+                if all(child.url.startswith(("http://", "https://")) and
+                       child.evaluate("document.readyState === 'complete'")
+                       for _, child in self._cv_pages):
+                    prepared_views = self._collect_narrow_loads()
+                    tp = self._phase("采集-窄屏预处理", tp)
         if screenshot:
             # 保存导航响应本身，避免后续框架或子页面覆盖。仅匿名单页参与试渲染。
             self._runtime_source = None
@@ -2140,7 +2252,7 @@ class CaptureMixin:
         nt = [time.monotonic()]   # 窄屏阶段分段耗时: 收回(等加载+读路径) / 多视口样式落地 / 变体 / 关页
         try:
             try:
-                loads = self._collect_narrow_loads()
+                loads = prepared_views if prepared_views is not None else self._collect_narrow_loads()
                 nt.append(time.monotonic())
                 emit_loads = loads if config.NARROW_UA_CLS else {k: v for k, v in loads.items() if k != "__mdesk"}
                 cv = page.evaluate(CV_EMIT_JS if getattr(config, "CANVAS_FILL_BANDS", True)
@@ -2279,6 +2391,10 @@ class CaptureMixin:
             # 带脚本的小页: 画面上有成段可见文字且元素自就绪以来没有减少 —— 不是挂载失败的空壳, 也没被清空;
             # 标记字节少只是页面本身小(example.com 现版 2.5KB / 917 字), 重导航拿不到更完整的结果
             self.log("RENDER", f"序列化 {len(html)}B: 页面有成段可见文字且自就绪以来未被清空, 不重导航")
+        elif (len(html) < 5000 and getattr(config, "THIN_STATIC_NO_RETRY", True)
+              and settled and page.url == settled_url and not self._nav_failed
+              and self._small_app_ready(page, n_els_ready, getattr(self, "_main_counts", {}) or {})):
+            self.log("RENDER", f"序列化 {len(html)}B: 小型交互页布局与控件已稳定, 不重导航")
         elif len(html) < 5000:
             self.log("RENDER", f"序列化过薄({len(html)}B), 判定采集退化, 重导航重试")
             try:
@@ -2347,11 +2463,12 @@ class CaptureMixin:
                          "session": storage.get("session", {})}
             except Exception as exc:
                 self.log("WARN", f"状态快照失败: {exc}")
+        harvested = {} if demo is not None else None
         with suppress(Exception):
-            self._harvest_live_bodies()
+            self._harvest_live_bodies(harvested)
         if demo is not None:
             try:
-                count = demo.save(self.ws, self._src_html, page.url)
+                count = demo.save(self.ws, self._src_html, page.url, harvested=harvested)
                 self.log("BUILD", f"离线演示收录 {count} 个文件" if count else "不适用离线演示，仅交付常规工程")
             except Exception as exc:
                 self.log("WARN", f"离线演示未生成，保留常规工程 ({type(exc).__name__})")
@@ -2440,6 +2557,30 @@ class CaptureMixin:
             pass
 
     @staticmethod
+    def _small_app_ready(page, initial_elements, counts):
+        """A tiny but rendered UI must still be intact after viewport probes and freezing."""
+        if not initial_elements or not counts.get("btn") or counts.get("text", 0) < 12:
+            return False
+        try:
+            return page.evaluate(r"""([initial, buttons, text]) => {
+                const b = document.body;
+                if (!b || document.readyState !== 'complete' ||
+                    b.querySelector('[aria-busy="true"],[role="progressbar"],[data-loading="true"],.skeleton') ||
+                    b.getElementsByTagName('*').length < initial * 0.8 ||
+                    b.innerText.length < text * 0.9 ||
+                    /^(loading|加载中|please wait)\s*[.…]*$/im.test(b.innerText) ||
+                    Array.from(document.images).some(i => i.currentSrc && (!i.complete || !i.naturalWidth)))
+                    return false;
+                const controls = [...b.querySelectorAll('button,[role=button]')];
+                return controls.length >= buttons && controls.some(el =>
+                    el.getClientRects().length && !el.disabled && el.getAttribute('aria-disabled') !== 'true'
+                    && getComputedStyle(el).visibility === 'visible'
+                    && (el.innerText.trim() || el.getAttribute('aria-label')));
+            }""", [initial_elements, counts["btn"], counts["text"]])
+        except Exception:
+            return False
+
+    @staticmethod
     def _not_degraded(page, n_els_ready, min_text: int = 0) -> bool:
         """序列化时元素数不少于就绪时的 60%(且就绪时非空): 采集窗口内没有被清空/跳走;
         min_text > 0 时还要求当前可见文字不少于这么多字符(排除从一开始就没挂载上的空壳)。"""
@@ -2479,7 +2620,7 @@ class CaptureMixin:
         if cap <= 0:
             return
         t0 = time.monotonic()
-        stable, counts = 1, {}
+        stable, counts = int(static_ready), {}
         if not static_ready:
             with suppress(Exception):
                 stable = page.evaluate(NARROW_STABLE_JS, cap)
@@ -2499,6 +2640,7 @@ class CaptureMixin:
             msg += "; 采集期失败请求 " + ", ".join(f"{k}×{v}" for k, v in kinds.items())
             msg += " 样例 " + " | ".join(f"{u[-70:]} {f}" for _rt, u, f in failed[:3])
         self.log("RENDER", msg)
+        return bool(stable)
 
     def _unlock_scroll(self, page, when: str) -> int:
         """滚动前/后剥掉 html/body 内联的锁滚动声明。自动弹层(短信订阅/优惠券/Cookie 墙)在采集窗口内打开时
@@ -2550,10 +2692,7 @@ class CaptureMixin:
             for _ in range(60):
                 position += step
                 # 滚动 + 等待 + 取高合并为一次往返(重页上每次 evaluate 都要排主线程)
-                height = page.evaluate(
-                    "async p => { window.scrollTo(0, p); "
-                    "await new Promise(r => setTimeout(r, 320)); "
-                    "return document.documentElement.scrollHeight; }", position)
+                height = page.evaluate(SCROLL_STEP_JS, [position, config.ADAPTIVE_CAPTURE])
                 if position >= height:
                     break
                 if time.monotonic() > deadline:
@@ -2721,7 +2860,7 @@ class CaptureMixin:
             return
 
 
-    def _harvest_live_bodies(self):
+    def _harvest_live_bodies(self, harvested=None):
         """页面关闭前把浏览器已加载资源的响应体取回(CDP 本地读取, 毫秒级)。
 
         CAS 下载与活体回补原先把浏览器刚加载过的资源再从网络各下一遍: 慢站 CAS 20~30s、
@@ -2770,6 +2909,8 @@ class CaptureMixin:
                                       "content_type": ctype, "error": "", "ext": ".bin",
                                       "is_css": False, "status": 200, "via": "live"}
             self._live_body_bytes += len(body)
+            if harvested is not None:
+                harvested[id(resp.request)] = body
             n += 1
         if n or skipped_unfinished or skipped_budget:
             extra = ""

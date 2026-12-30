@@ -416,6 +416,11 @@ class ScoringMixin:
         if not (main.is_file() and original.is_file()):
             return None
         html = main.read_text(encoding="utf-8", errors="replace")
+        runtime = getattr(self, "_runtime_test", None)
+        if (isinstance(runtime, dict) and runtime.get("selected")
+                and re.search(r"<(?:button|input|select|textarea|canvas)\b|\brole=['\"](?:button|tab|switch)['\"]", html, re.I)):
+            self.log("RENDER", "已验证应用入口含交互控件，保留脚本和交互版交付")
+            return None
         static, stripped = _strip_hydration_html(html)
         if not stripped:
             return None

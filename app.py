@@ -469,6 +469,9 @@ def _sanitize_config(raw) -> dict:
     except (TypeError, ValueError):
         render_timeout = 0
 
+    offline = (flag("offline_demo", False) and mode == "single"
+               and not (flag("proxy_fallback", True) or flag("disable_hydration", False)
+                        or raw.get("cookie") or raw.get("bearer") or raw.get("package")))
     return {
         "mode": mode,
         "max_pages": max_pages,
@@ -477,9 +480,10 @@ def _sanitize_config(raw) -> dict:
         "cssom": flag("cssom", True),
         "mock_api": flag("mock_api", True),
         "proxy_fallback": flag("proxy_fallback", True),
-        "offline_demo": (flag("offline_demo", False) and mode == "single"
-                         and not (flag("proxy_fallback", True) or flag("disable_hydration", False)
-                                  or raw.get("cookie") or raw.get("bearer") or raw.get("package"))),
+        "offline_demo": offline,
+        "archive_first": (offline and flag("archive_first", False) and flag("similarity", True)
+                          and not (flag("ai_vision_repair", False) or raw.get("user_agent")
+                                   or flag("interaction_sim", config.INTERACTION_SIM))),
         "disable_hydration": flag("disable_hydration", False),
         "similarity": flag("similarity", True),
         "interaction_sim": flag("interaction_sim", config.INTERACTION_SIM),
@@ -1008,7 +1012,7 @@ def task_detail(task_id):
         opts = _sanitize_config(_parse_json(batch.get("config_json")))
         task["clone_options"] = {k: opts[k] for k in (
             "mode", "max_pages", "viewport", "package", "render_timeout",
-            "cssom", "mock_api", "disable_hydration", "similarity", "proxy_fallback", "offline_demo")}
+            "cssom", "mock_api", "disable_hydration", "similarity", "proxy_fallback", "offline_demo", "archive_first")}
     repair = _ai_jobs.get(task_id) or {}
     if repair:
         task["repair_state"] = repair.get("state")

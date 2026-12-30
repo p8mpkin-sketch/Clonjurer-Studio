@@ -2,14 +2,30 @@
 
 import argparse
 import sys
-from contextlib import nullcontext
+from contextlib import contextmanager
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.clone.demo import replay
+from core.clone.demo import isolated
 from core.clone.demo_http import local_browser
+
+
+@contextmanager
+def player(browser, path, loopback):
+    size = {"width": 1440, "height": 900}
+    if loopback:
+        with (
+            browser.new_context(
+                viewport=size, service_workers="block", accept_downloads=False
+            ) as ctx,
+            local_browser(ctx, path) as url,
+        ):
+            yield ctx, url
+    else:
+        with isolated(browser, path) as session:
+            yield session
 
 
 def main():
@@ -23,18 +39,13 @@ def main():
     args = parser.parse_args()
     with (
         sync_playwright() as pw,
-        pw.chromium.launch(headless=False) as browser,
-        browser.new_context(
-            viewport={"width": 1440, "height": 900},
-            service_workers="block",
-            accept_downloads=False,
-        ) as ctx,
-        (
-            local_browser(ctx, args.zip)
-            if args.loopback
-            else nullcontext(replay(ctx, args.zip))
-        ) as url,
+        pw.chromium.launch(
+            headless=False,
+            args=["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+        ) as browser,
+        player(browser, args.zip, args.loopback) as (ctx, url),
     ):
+        print("离线演示 · 地址来自归档，所有请求均限制在本地")
         page = ctx.new_page()
         page.on("popup", lambda p: p.close())
         page.goto(url, wait_until="domcontentloaded")

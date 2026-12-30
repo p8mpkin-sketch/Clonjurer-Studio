@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import io
 import time
-from contextlib import suppress
+from contextlib import suppress, ExitStack
+from urllib.parse import urlsplit
 from typing import Any
 
 _COLLECT_JS = r"""
@@ -165,25 +166,47 @@ class _Side:
 
 
 def check(ctx_factory, original_url: str, clone_url: str, viewport: dict = None, limit: int = 12,
-          budget_s: float = 90.0, log=None) -> dict:
+          budget_s: float = 90.0, log=None, *, archive_path=None, delivery_dir=None) -> dict:
     """ctx_factory(viewport) -> 上下文管理器, 产出 BrowserContext(浏览器池的 context())。
     clone_url 是克隆页的本地地址(沙盒服务器), 原站 original_url 需要外网。"""
     t0 = time.monotonic()
     vp = viewport or {"width": 1440, "height": 900}
     res: dict[str, Any] = {"checked": 0, "ok": 0, "failed": [], "skipped": [], "elapsed": 0.0, "version": 1}
-    # 同一个浏览器上下文里开两页(原站 / 克隆页不同源, 互不影响): 只占浏览器池一个名额, 满载时不会互相等待
-    with ctx_factory(vp) as ctx:
-        op, cp = ctx.new_page(), ctx.new_page()
-        local = clone_url.split("/", 3)[:3]
-        local_origin = "/".join(local)
+    # The two pages can have the same origin in archive mode. They must not
+    # share cookies, service workers, storage or a route to the public site.
+    with ctx_factory(vp) as ctx, ExitStack() as stack:
+        op = ctx.new_page()
+        if archive_path is not None or delivery_dir is not None:
+            from core.clone.demo import isolated
+            from core.clone.xyz import LocalTiles
+            from core.clone.demo_http import delivered_browser
+            session = (delivered_browser(ctx.browser, delivery_dir, vp) if delivery_dir is not None
+                       else isolated(ctx.browser, archive_path, vp))
+            offline, clone_url = stack.enter_context(session)
+            cp = offline.new_page()
+            tiles = LocalTiles()
 
-        def guard(route):
-            # 克隆页: 只放本地沙盒的请求, 和评分口径一致(克隆站离线也该能用)
-            if route.request.url.startswith(local_origin):
-                route.continue_()
-            else:
-                route.abort()
-        cp.route("**/*", guard)
+            def public_read(route):
+                req = route.request
+                if urlsplit(req.url).hostname == tiles.host:
+                    return tiles.route(route)
+                if req.method not in ("GET","HEAD","OPTIONS") or (req.is_navigation_request() and
+                        (req.frame != op.main_frame or urlsplit(req.url).netloc != urlsplit(original_url).netloc)):
+                    return route.abort()
+                return route.continue_()
+            ctx.route("**/*", public_read)
+            ctx.route_web_socket("**/*", lambda ws: ws.close())
+        else:
+            cp = ctx.new_page()
+            local_origin = urlsplit(clone_url)
+
+            def guard(route):
+                url = urlsplit(route.request.url)
+                if (url.scheme, url.netloc) == (local_origin.scheme, local_origin.netloc):
+                    route.continue_()
+                else:
+                    route.abort()
+            cp.route("**/*", guard)
         for pg, url in ((op, original_url), (cp, clone_url)):
             pg.set_default_timeout(20000)
             try:

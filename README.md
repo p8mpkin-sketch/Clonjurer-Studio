@@ -4,9 +4,11 @@
 
 # Clonjurer Studio
 
-**Clone a JavaScript website into a runnable local project. See what changed and test what still works.**
+**Turn a live JavaScript page into a local project you can run and interact with offline.**
 
-Give Clonjurer a URL you have permission to copy. Chromium renders the page, Studio bundles its assets into a Flask project, and you can compare it with the original, test controls and revisit earlier versions. **No AI key needed for cloning.**
+Capture a page you have permission to copy. Clonjurer Studio runs Chromium, bundles scripts and assets into a Flask project, and shows you what changed. Test controls in the exported copy or reopen an earlier version by date. **Cloning needs no AI key.**
+
+[**20-site download benchmark**](#benchmarks) · **98.10 / 100** visual similarity · **120 / 120** matching action outcomes · **92.23 s** summed cold export time
 
 [**简体中文**](README.zh-CN.md) · **English** · [Website cloning](#website-cloning) · [Benchmarks](#benchmarks) · [Quick start](#quick-start) · [AI Studio](#ai-studio)
 
@@ -35,7 +37,13 @@ Imagine your team is replacing a homepage tomorrow. Capture the desktop and phon
 | Hand off a site | Download the ZIP. In a trusted, extracted project run `bash run.sh` or `run.bat` on Windows. | Local assets, templates, a Flask entry point and a dependency list. First launch requires Python and may need internet access for installation. |
 | Follow a redesign | Schedule another capture from the result and filter by date, project or site. | Dated prototypes, individual downloads and indexed batch exports. |
 
-**Which copy should you test?** The standalone Flask project can match recorded API responses. The history viewer serves files directly from the ZIP and may miss interactions that depend on those responses. Check the actual handoff format. A separate [local interactive demo](docs/STUDIO.md#本机交互演示) is opt-in.
+### Keep interactions in the download
+
+1. Use an authorized, public HTTPS page that needs no sign-in. Choose single page (**单页克隆**) and website project (**网站工程**). Under advanced settings (**高级设置**), leave network fallback and script disabling off.
+2. Enable screenshot scoring (**对比原站截图并计算还原度**), local replay (**附加本地交互演示**) and fast archiving (**优先快速归档**). Studio checks the first viewport over local HTTP while packaging. A failed fast capture triggers the full builder.
+3. Confirm that the result includes local replay. Extract your trusted ZIP, then run `bash run.sh` or `run.bat` from the folder containing `app.py`. Initial dependency installation needs a connection. Open the printed loopback address, disconnect from the internet and try the controls.
+
+**Test the downloaded project.** Interactive replay runs locally. Studio previews, history and remote sharing use snapshots. Re-export older downloads to get the new behavior. [Replay options and limitations](docs/STUDIO.md#本机交互演示)
 
 Cloning preserves what a browser can observe. Server source, databases, accounts and payment services stay with the original site. Unvisited states, live data and modules that never loaded can be missing offline.
 
@@ -44,7 +52,7 @@ Cloning preserves what a browser can observe. Server source, databases, accounts
 
 1. [Capture](core/clone/capture.py) records rendered content and resources observed by the browser.
 2. [Download](core/clone/download.py) and [localization](core/clone/localize.py) reuse identical content through a shared cache and rewrite references in HTML, CSS and scripts.
-3. [Visual scoring](core/clone/scoring.py) compares rendered candidates with the source. [Interaction checks](core/clone/interaction_check.py) compare control responses separately. Downloads can become available before these checks finish.
+3. [Visual scoring](core/clone/scoring.py) compares rendered candidates with the source. [Interaction checks](core/clone/interaction_check.py) compare control responses separately. The standard workflow can make a download available before scoring ends. The fast archive checks local HTTP before publishing the interactive project.
 4. [Packaging](core/flask_generator.py) bundles the page, assets and available response data. [History](core/history.py) keeps dated versions. [Prototype preview](core/prototype.py) reads files directly from each archive.
 
 [Workspace guide](docs/STUDIO.md) · [Deployment and history](docs/DEPLOYMENT.md) · [API map](docs/UI-CONTRACT.md)
@@ -52,6 +60,26 @@ Cloning preserves what a browser can observe. Server source, databases, accounts
 </details>
 
 ## Benchmarks
+
+### 20 dynamic sites, tested from the exported ZIPs
+
+| Metric | Current export | Earlier export | Browsertrix archive replay |
+| --- | ---: | ---: | ---: |
+| First viewport vs. fixed reference, out of 100 | **98.10** | 97.43 | 95.94 |
+| Summed cold export time | **92.23 s** | 102.25 s | 212.72 s |
+| Actions that responded | **120/120** | 120/120 | 114/120 |
+| Outcomes matching the source | **120/120** | 120/120 | 99/120 |
+
+Each of 20 ZIPs was extracted and started three times. Chromium opened the HTTP root with external requests blocked. Two actions per site gave 40 distinct actions and 120 checks. The visual score weights full first viewports equally. Times sum the individual exports with two workers and include build-time validation. We reused the previous Browsertrix WARC captures, timings and fixed reference images.
+
+- **Delivery.** Summed cold export time fell 9.8%. All 274 Docusaurus previews rendered locally. The 64 newly covered images include 59 bitmaps and five original SVG placeholders. Leaflet passed seven zoom checks with the same local tiles for both tools.
+- **Variation.** Round means were 98.11, 97.93 and 98.26. Fourteen sites averaged at least 98. Random charts, rotating sponsors and animation timing affected the remaining six. Vite improved from 91.27 to 96.87 while export time rose from 4.06 to 7.27 seconds. A separate comparison with the source seen during capture scored 99.70.
+
+[Per-site results and verification](docs/engine-timing/README.en.md) · [All iterations](docs/engine-timing/iterations.csv) · [Raw replays](docs/engine-timing/replays.csv) · [Method in Chinese](docs/engine-timing/method.md)
+
+### Earlier benchmark · 10 local fixtures
+
+This separate test counts passes using pixel differences at two viewport sizes and interaction checks.
 
 **Clonjurer with scoring passed 9 of 10 distinct pages in all three rounds.** The other exporters passed 8 each. Monolith was fastest. The extra pass came from a schedule that fetches JSON after the page opens. Clonjurer's standalone project could switch days offline.
 

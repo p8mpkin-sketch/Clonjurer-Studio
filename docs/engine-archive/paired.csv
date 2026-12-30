@@ -1,0 +1,21 @@
+id,category,url,new_seconds,browsertrix_seconds,speedup,new_score,browsertrix_score,new_mean,browsertrix_mean,mean_diff,new_actions_6,browsertrix_actions_6,new_exact_6,browsertrix_exact_6
+1,白板绘图,https://excalidraw.com/,4.342,54.673,12.59,99.7,100.0,99.7,100.0,-0.3,6,6,6,6
+2,Vue 在线编译,https://play.vuejs.org/,6.257,14.897,2.38,98.8,98.5,98.8,98.5,0.3,6,6,6,6
+3,代码格式化,https://prettier.io/playground/,9.942,12.793,1.29,99.7,99.6,99.7,99.6,0.1,6,6,6,6
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,6.062,8.626,1.42,84.0,75.2,82.3667,79.4,2.967,6,6,6,6
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,4.33,7.063,1.63,100.0,100.0,100.0,100.0,0.0,6,6,6,3
+7,照片灯箱,https://photoswipe.com/,3.972,10.651,2.68,99.8,100.0,99.8,100.0,-0.2,6,6,6,6
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,5.35,12.507,2.34,98.2,97.1,98.2,97.1,1.1,6,6,6,6
+9,React 开关表单,https://mui.com/material-ui/react-switch/,6.279,15.708,2.5,99.7,97.6,99.7,97.6,2.1,6,6,6,6
+10,日期选择器,https://ant.design/components/date-picker/,12.681,15.796,1.25,99.5,99.8,99.5,99.8,-0.3,6,6,6,6
+11,案例目录检索,https://docusaurus.io/showcase,10.418,18.898,1.81,99.7,100.0,99.7,100.0,-0.3,6,6,6,0
+12,图标库,https://lucide.dev/icons/,6.459,19.486,3.02,94.9,94.0,94.9,94.0,0.9,6,6,6,0
+14,日历排期,https://fullcalendar.io/,4.473,65.638,14.67,99.8,100.0,99.8,100.0,-0.2,6,6,6,6
+16,交互教程,https://react.dev/learn/thinking-in-react,5.157,56.677,10.99,99.8,100.0,99.8,100.0,-0.2,6,3,6,3
+17,开发工具门户,https://vite.dev/,5.06,11.11,2.2,99.4,100.0,97.0333,96.7333,0.3,6,3,6,3
+19,流程图编辑,https://mermaid.live/,7.164,12.337,1.72,99.6,100.0,99.6,99.5,0.1,6,6,6,6
+20,待办清单,https://todomvc.com/examples/react/dist/,3.814,10.152,2.66,99.6,100.0,99.6,100.0,-0.4,6,6,6,6
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,4.815,17.212,3.57,99.7,100.0,99.7,100.0,-0.3,6,6,6,6
+25,数据表筛选,https://tanstack.com/table/latest,5.944,37.788,6.36,99.7,100.0,99.7,100.0,-0.3,6,6,6,6
+29,数学排版,https://www.mathjax.org/#demo,6.183,17.266,2.79,99.8,100.0,99.8,100.0,-0.2,6,6,6,6
+30,网页幻灯片,https://revealjs.com/,4.235,10.677,2.52,99.7,85.2,99.7,85.0667,14.633,6,6,6,6

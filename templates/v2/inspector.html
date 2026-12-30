@@ -118,7 +118,10 @@
 
       <div v-if="view==='task' && selectedTask?.zip_path && selectedTask.clone_options?.offline_demo"
            class="shrink-0 px-4 py-2 text-[13px] text-slate-300 border-b border-white/[0.07]" role="status">
-        <template v-if="selectedTask.has_local_project">已打包本机交互版。下载并解压，运行工程内的 <code>run.sh</code> 或 <code>run.bat</code>，用本机地址打开。在线预览显示快照。</template>
+        <template v-if="selectedTask.has_local_project && selectedTask.stats?.archive_probe?.metric==='http_first_viewport'">评分来自本机 HTTP 首屏。解压 ZIP，运行 <code>bash run.sh</code> 或 Windows 的 <code>run.bat</code>，打开终端显示的本机地址。首次启动需安装依赖，在线预览为静态快照。</template>
+        <template v-else-if="selectedTask.stats?.delivery_probe?.unavailable">独立交互版未通过本机 HTTP 验证，下载包仅含常规工程。具体原因见任务日志。</template>
+        <template v-else-if="selectedTask.stats?.archive_first">旧归档评分仅覆盖隔离播放时的首屏。下载 ZIP 后在 New 项目目录运行 <code>python tools/play_demo.py 文件.zip</code> 断网交互。在线预览为静态快照。</template>
+        <template v-else-if="selectedTask.has_local_project">已打包本机交互版。下载并解压，运行工程内的 <code>run.sh</code> 或 <code>run.bat</code>，用本机地址打开。在线预览显示快照。</template>
         <template v-else-if="selectedTask.has_offline_demo">ZIP 含旧版演示附件，可通过项目中的 <code>tools/play_demo.py</code> 播放。</template>
         <template v-else>此页仅生成了快照，未附加交互演示。原因请查看任务日志。</template>
       </div>

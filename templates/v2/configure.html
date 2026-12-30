@@ -93,7 +93,7 @@
     <div class="space-y-2">
       <label class="text-[10px] text-slate-500 tracking-[0.16em] font-semibold">高级选项</label>
       <div class="grid grid-cols-3 gap-2">
-        <button type="button" role="switch" :aria-checked="form[tg.key]" :aria-label="tg.label" v-for="tg in toggles" v-show="tg.key!=='offlineDemo' || (form.mode==='single' && !form.package && !form.proxy && !form.disableHydration)" :key="tg.key" @click="form[tg.key]=!form[tg.key]"
+        <button type="button" role="switch" :aria-checked="form[tg.key]" :aria-label="tg.label" v-for="tg in toggles" v-show="!['offlineDemo','archiveFirst'].includes(tg.key) || (form.mode==='single' && !form.package && !form.proxy && !form.disableHydration && (tg.key==='offlineDemo' || (form.offlineDemo && form.similarity && !form.aiRepair)))" :key="tg.key" @click="form[tg.key]=!form[tg.key]"
           class="rounded-xl border p-2.5 text-left transition-all select-none"
           :class="form[tg.key] ? 'border-slate-400 bg-slate-500/[0.06]' : 'border-white/[0.06] bg-slate-950/50 hover:border-white/[0.12]'"
           :title="tg.hint">

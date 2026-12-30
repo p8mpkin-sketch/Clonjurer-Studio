@@ -1,0 +1,40 @@
+{
+  "new": {
+    "seconds": 122.937,
+    "median": 5.647,
+    "score": 98.555,
+    "actions": 40,
+    "exact": 40,
+    "mean_score": 98.355,
+    "responses": 120,
+    "matches": 120
+  },
+  "browsertrix": {
+    "seconds": 429.955,
+    "median": 15.303,
+    "score": 97.35,
+    "actions": 38,
+    "exact": 33,
+    "mean_score": 97.365,
+    "responses": 114,
+    "matches": 99
+  },
+  "speedup": {
+    "win": 20,
+    "tie": 0,
+    "loss": 0
+  },
+  "mean_diff": {
+    "win": 9,
+    "tie": 1,
+    "loss": 10
+  },
+  "acceptance": {
+    "speed": true,
+    "first_score": true,
+    "repeat_score": true,
+    "responses": true,
+    "state_match": true,
+    "zoom": true
+  }
+}

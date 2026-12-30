@@ -78,6 +78,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
+    parser.add_argument("--tools", nargs="+", choices=TOOLS, default=TOOLS)
     parser.add_argument("--rounds", type=int, default=3)
     args = parser.parse_args()
     out = args.out.resolve()
@@ -89,7 +90,7 @@ def main():
         for rep in range(1, args.rounds + 1):
             for name in rng.sample(args.cases, len(args.cases)):
                 with serve(out / "sources" / name) as url:
-                    for tool in rng.sample(TOOLS, len(TOOLS)):
+                    for tool in rng.sample(args.tools, len(args.tools)):
                         rec = {"rep": rep, "case": name, "tool": tool}
                         rec.update(capture(tool, url, out / str(rep) / name / tool))
                         print(json.dumps(rec), file=log, flush=True)

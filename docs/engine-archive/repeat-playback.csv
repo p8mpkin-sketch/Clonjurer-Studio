@@ -1,0 +1,121 @@
+repetition,id,category,url,tool,export,seconds,replay,score,changed_pct,actions,exact,pass_count,match,step_1,step_2
+1,1,白板绘图,https://excalidraw.com/,browsertrix,ok,54.673,ok,100.0,0.0,++,2,2,++,矩形工具,素材库
+1,1,白板绘图,https://excalidraw.com/,new,ok,4.342,ok,99.7,0.013,++,2,2,++,矩形工具,素材库
+1,2,Vue 在线编译,https://play.vuejs.org/,browsertrix,ok,14.897,ok,98.5,0.048,++,2,2,++,编译结果 JS,编译结果 CSS
+1,2,Vue 在线编译,https://play.vuejs.org/,new,ok,6.257,ok,98.8,0.031,++,2,2,++,编译结果 JS,编译结果 CSS
+1,3,代码格式化,https://prettier.io/playground/,browsertrix,ok,12.793,ok,99.6,0.171,++,2,2,++,明暗主题,全局选项
+1,3,代码格式化,https://prettier.io/playground/,new,ok,9.942,ok,99.7,0.111,++,2,2,++,明暗主题,全局选项
+1,4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,browsertrix,ok,8.626,ok,75.2,2.128,++,2,2,++,设置代码,动作代码
+1,4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,new,ok,6.062,ok,84.0,1.217,++,2,2,++,设置代码,动作代码
+1,5,交互地图,https://leafletjs.com/examples/quick-start/example.html,browsertrix,ok,7.063,ok,100.0,0.0,++,1,2,+-,关闭气泡,地图放大
+1,5,交互地图,https://leafletjs.com/examples/quick-start/example.html,new,ok,4.33,ok,100.0,0.019,++,2,2,++,关闭气泡,地图放大
+1,7,照片灯箱,https://photoswipe.com/,browsertrix,ok,10.651,ok,100.0,0.0,++,2,2,++,打开灯箱,下一张
+1,7,照片灯箱,https://photoswipe.com/,new,ok,3.972,ok,99.8,0.012,++,2,2,++,打开灯箱,下一张
+1,8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,browsertrix,ok,12.507,ok,97.1,1.979,++,2,2,++,展开第 2 项,展开第 3 项
+1,8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,new,ok,5.35,ok,98.2,0.557,++,2,2,++,展开第 2 项,展开第 3 项
+1,9,React 开关表单,https://mui.com/material-ui/react-switch/,browsertrix,ok,15.708,ok,97.6,1.402,++,2,2,++,切换第一个开关,切换第二个开关
+1,9,React 开关表单,https://mui.com/material-ui/react-switch/,new,ok,6.279,ok,99.7,0.017,++,2,2,++,切换第一个开关,切换第二个开关
+1,10,日期选择器,https://ant.design/components/date-picker/,browsertrix,ok,15.796,ok,99.8,0.008,++,2,2,++,打开日期面板,下个月
+1,10,日期选择器,https://ant.design/components/date-picker/,new,ok,12.681,ok,99.5,0.098,++,2,2,++,打开日期面板,下个月
+1,11,案例目录检索,https://docusaurus.io/showcase,browsertrix,ok,18.898,ok,100.0,0.0,++,0,2,--,案例筛选,清除搜索
+1,11,案例目录检索,https://docusaurus.io/showcase,new,ok,10.418,ok,99.7,0.012,++,2,2,++,案例筛选,清除搜索
+1,12,图标库,https://lucide.dev/icons/,browsertrix,ok,19.486,ok,94.0,1.784,++,0,2,--,图标筛选,重置筛选
+1,12,图标库,https://lucide.dev/icons/,new,ok,6.459,ok,94.9,0.457,++,2,2,++,图标筛选,重置筛选
+1,14,日历排期,https://fullcalendar.io/,browsertrix,ok,65.638,ok,100.0,0.0,++,2,2,++,下周,月视图
+1,14,日历排期,https://fullcalendar.io/,new,ok,4.473,ok,99.8,0.012,++,2,2,++,下周,月视图
+1,16,交互教程,https://react.dev/learn/thinking-in-react,browsertrix,ok,56.677,ok,100.0,0.0,+-,1,1,+-,切换暗色,搜索对话框
+1,16,交互教程,https://react.dev/learn/thinking-in-react,new,ok,5.157,ok,99.8,0.012,++,2,2,++,切换暗色,搜索对话框
+1,17,开发工具门户,https://vite.dev/,browsertrix,ok,11.11,ok,100.0,0.0,+-,1,1,+-,资源菜单,搜索栏
+1,17,开发工具门户,https://vite.dev/,new,ok,5.06,ok,99.4,0.041,++,2,2,++,资源菜单,搜索栏
+1,19,流程图编辑,https://mermaid.live/,browsertrix,ok,12.337,ok,100.0,0.0,++,2,2,++,配置面板,代码面板
+1,19,流程图编辑,https://mermaid.live/,new,ok,7.164,ok,99.6,0.041,++,2,2,++,配置面板,代码面板
+1,20,待办清单,https://todomvc.com/examples/react/dist/,browsertrix,ok,10.152,ok,100.0,0.0,++,2,2,++,添加本地事项,标记完成
+1,20,待办清单,https://todomvc.com/examples/react/dist/,new,ok,3.814,ok,99.6,0.012,++,2,2,++,添加本地事项,标记完成
+1,21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,browsertrix,ok,17.212,ok,100.0,0.0,++,2,2,++,显示第二个页签,返回首个页签
+1,21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,new,ok,4.815,ok,99.7,0.013,++,2,2,++,显示第二个页签,返回首个页签
+1,25,数据表筛选,https://tanstack.com/table/latest,browsertrix,ok,37.788,ok,100.0,0.0,++,2,2,++,筛选进行中,恢复全部
+1,25,数据表筛选,https://tanstack.com/table/latest,new,ok,5.944,ok,99.7,0.012,++,2,2,++,筛选进行中,恢复全部
+1,29,数学排版,https://www.mathjax.org/#demo,browsertrix,ok,17.266,ok,100.0,0.0,++,2,2,++,输入公式,替换公式
+1,29,数学排版,https://www.mathjax.org/#demo,new,ok,6.183,ok,99.8,0.013,++,2,2,++,输入公式,替换公式
+1,30,网页幻灯片,https://revealjs.com/,browsertrix,ok,10.677,ok,85.2,2.959,++,2,2,++,下一页,上一页
+1,30,网页幻灯片,https://revealjs.com/,new,ok,4.235,ok,99.7,0.058,++,2,2,++,下一页,上一页
+2,1,白板绘图,https://excalidraw.com/,browsertrix,ok,54.673,ok,100.0,0.0,++,2,2,++,矩形工具,素材库
+2,1,白板绘图,https://excalidraw.com/,new,ok,4.342,ok,99.7,0.013,++,2,2,++,矩形工具,素材库
+2,2,Vue 在线编译,https://play.vuejs.org/,browsertrix,ok,14.897,ok,98.5,0.048,++,2,2,++,编译结果 JS,编译结果 CSS
+2,2,Vue 在线编译,https://play.vuejs.org/,new,ok,6.257,ok,98.8,0.031,++,2,2,++,编译结果 JS,编译结果 CSS
+2,3,代码格式化,https://prettier.io/playground/,browsertrix,ok,12.793,ok,99.6,0.171,++,2,2,++,明暗主题,全局选项
+2,3,代码格式化,https://prettier.io/playground/,new,ok,9.942,ok,99.7,0.111,++,2,2,++,明暗主题,全局选项
+2,4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,browsertrix,ok,8.626,ok,81.5,1.153,++,2,2,++,设置代码,动作代码
+2,4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,new,ok,6.062,ok,82.1,1.248,++,2,2,++,设置代码,动作代码
+2,5,交互地图,https://leafletjs.com/examples/quick-start/example.html,browsertrix,ok,7.063,ok,100.0,0.0,++,1,2,+-,关闭气泡,地图放大
+2,5,交互地图,https://leafletjs.com/examples/quick-start/example.html,new,ok,4.33,ok,100.0,0.019,++,2,2,++,关闭气泡,地图放大
+2,7,照片灯箱,https://photoswipe.com/,browsertrix,ok,10.651,ok,100.0,0.0,++,2,2,++,打开灯箱,下一张
+2,7,照片灯箱,https://photoswipe.com/,new,ok,3.972,ok,99.8,0.012,++,2,2,++,打开灯箱,下一张
+2,8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,browsertrix,ok,12.507,ok,97.1,1.979,++,2,2,++,展开第 2 项,展开第 3 项
+2,8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,new,ok,5.35,ok,98.2,0.557,++,2,2,++,展开第 2 项,展开第 3 项
+2,9,React 开关表单,https://mui.com/material-ui/react-switch/,browsertrix,ok,15.708,ok,97.6,1.402,++,2,2,++,切换第一个开关,切换第二个开关
+2,9,React 开关表单,https://mui.com/material-ui/react-switch/,new,ok,6.279,ok,99.7,0.017,++,2,2,++,切换第一个开关,切换第二个开关
+2,10,日期选择器,https://ant.design/components/date-picker/,browsertrix,ok,15.796,ok,99.8,0.008,++,2,2,++,打开日期面板,下个月
+2,10,日期选择器,https://ant.design/components/date-picker/,new,ok,12.681,ok,99.5,0.098,++,2,2,++,打开日期面板,下个月
+2,11,案例目录检索,https://docusaurus.io/showcase,browsertrix,ok,18.898,ok,100.0,0.0,++,0,2,--,案例筛选,清除搜索
+2,11,案例目录检索,https://docusaurus.io/showcase,new,ok,10.418,ok,99.7,0.012,++,2,2,++,案例筛选,清除搜索
+2,12,图标库,https://lucide.dev/icons/,browsertrix,ok,19.486,ok,94.0,1.784,++,0,2,--,图标筛选,重置筛选
+2,12,图标库,https://lucide.dev/icons/,new,ok,6.459,ok,94.9,0.457,++,2,2,++,图标筛选,重置筛选
+2,14,日历排期,https://fullcalendar.io/,browsertrix,ok,65.638,ok,100.0,0.0,++,2,2,++,下周,月视图
+2,14,日历排期,https://fullcalendar.io/,new,ok,4.473,ok,99.8,0.012,++,2,2,++,下周,月视图
+2,16,交互教程,https://react.dev/learn/thinking-in-react,browsertrix,ok,56.677,ok,100.0,0.0,+-,1,1,+-,切换暗色,搜索对话框
+2,16,交互教程,https://react.dev/learn/thinking-in-react,new,ok,5.157,ok,99.8,0.012,++,2,2,++,切换暗色,搜索对话框
+2,17,开发工具门户,https://vite.dev/,browsertrix,ok,11.11,ok,90.2,0.783,+-,1,1,+-,资源菜单,搜索栏
+2,17,开发工具门户,https://vite.dev/,new,ok,5.06,ok,92.3,0.746,++,2,2,++,资源菜单,搜索栏
+2,19,流程图编辑,https://mermaid.live/,browsertrix,ok,12.337,ok,99.3,0.417,++,2,2,++,配置面板,代码面板
+2,19,流程图编辑,https://mermaid.live/,new,ok,7.164,ok,99.6,0.041,++,2,2,++,配置面板,代码面板
+2,20,待办清单,https://todomvc.com/examples/react/dist/,browsertrix,ok,10.152,ok,100.0,0.0,++,2,2,++,添加本地事项,标记完成
+2,20,待办清单,https://todomvc.com/examples/react/dist/,new,ok,3.814,ok,99.6,0.012,++,2,2,++,添加本地事项,标记完成
+2,21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,browsertrix,ok,17.212,ok,100.0,0.0,++,2,2,++,显示第二个页签,返回首个页签
+2,21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,new,ok,4.815,ok,99.7,0.013,++,2,2,++,显示第二个页签,返回首个页签
+2,25,数据表筛选,https://tanstack.com/table/latest,browsertrix,ok,37.788,ok,100.0,0.0,++,2,2,++,筛选进行中,恢复全部
+2,25,数据表筛选,https://tanstack.com/table/latest,new,ok,5.944,ok,99.7,0.012,++,2,2,++,筛选进行中,恢复全部
+2,29,数学排版,https://www.mathjax.org/#demo,browsertrix,ok,17.266,ok,100.0,0.0,++,2,2,++,输入公式,替换公式
+2,29,数学排版,https://www.mathjax.org/#demo,new,ok,6.183,ok,99.8,0.013,++,2,2,++,输入公式,替换公式
+2,30,网页幻灯片,https://revealjs.com/,browsertrix,ok,10.677,ok,84.8,2.992,++,2,2,++,下一页,上一页
+2,30,网页幻灯片,https://revealjs.com/,new,ok,4.235,ok,99.7,0.058,++,2,2,++,下一页,上一页
+3,1,白板绘图,https://excalidraw.com/,browsertrix,ok,54.673,ok,100.0,0.0,++,2,2,++,矩形工具,素材库
+3,1,白板绘图,https://excalidraw.com/,new,ok,4.342,ok,99.7,0.013,++,2,2,++,矩形工具,素材库
+3,2,Vue 在线编译,https://play.vuejs.org/,browsertrix,ok,14.897,ok,98.5,0.048,++,2,2,++,编译结果 JS,编译结果 CSS
+3,2,Vue 在线编译,https://play.vuejs.org/,new,ok,6.257,ok,98.8,0.031,++,2,2,++,编译结果 JS,编译结果 CSS
+3,3,代码格式化,https://prettier.io/playground/,browsertrix,ok,12.793,ok,99.6,0.171,++,2,2,++,明暗主题,全局选项
+3,3,代码格式化,https://prettier.io/playground/,new,ok,9.942,ok,99.7,0.111,++,2,2,++,明暗主题,全局选项
+3,4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,browsertrix,ok,8.626,ok,81.5,1.172,++,2,2,++,设置代码,动作代码
+3,4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,new,ok,6.062,ok,81.0,1.25,++,2,2,++,设置代码,动作代码
+3,5,交互地图,https://leafletjs.com/examples/quick-start/example.html,browsertrix,ok,7.063,ok,100.0,0.0,++,1,2,+-,关闭气泡,地图放大
+3,5,交互地图,https://leafletjs.com/examples/quick-start/example.html,new,ok,4.33,ok,100.0,0.019,++,2,2,++,关闭气泡,地图放大
+3,7,照片灯箱,https://photoswipe.com/,browsertrix,ok,10.651,ok,100.0,0.0,++,2,2,++,打开灯箱,下一张
+3,7,照片灯箱,https://photoswipe.com/,new,ok,3.972,ok,99.8,0.012,++,2,2,++,打开灯箱,下一张
+3,8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,browsertrix,ok,12.507,ok,97.1,1.979,++,2,2,++,展开第 2 项,展开第 3 项
+3,8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,new,ok,5.35,ok,98.2,0.557,++,2,2,++,展开第 2 项,展开第 3 项
+3,9,React 开关表单,https://mui.com/material-ui/react-switch/,browsertrix,ok,15.708,ok,97.6,1.402,++,2,2,++,切换第一个开关,切换第二个开关
+3,9,React 开关表单,https://mui.com/material-ui/react-switch/,new,ok,6.279,ok,99.7,0.017,++,2,2,++,切换第一个开关,切换第二个开关
+3,10,日期选择器,https://ant.design/components/date-picker/,browsertrix,ok,15.796,ok,99.8,0.008,++,2,2,++,打开日期面板,下个月
+3,10,日期选择器,https://ant.design/components/date-picker/,new,ok,12.681,ok,99.5,0.098,++,2,2,++,打开日期面板,下个月
+3,11,案例目录检索,https://docusaurus.io/showcase,browsertrix,ok,18.898,ok,100.0,0.0,++,0,2,--,案例筛选,清除搜索
+3,11,案例目录检索,https://docusaurus.io/showcase,new,ok,10.418,ok,99.7,0.012,++,2,2,++,案例筛选,清除搜索
+3,12,图标库,https://lucide.dev/icons/,browsertrix,ok,19.486,ok,94.0,1.784,++,0,2,--,图标筛选,重置筛选
+3,12,图标库,https://lucide.dev/icons/,new,ok,6.459,ok,94.9,0.457,++,2,2,++,图标筛选,重置筛选
+3,14,日历排期,https://fullcalendar.io/,browsertrix,ok,65.638,ok,100.0,0.0,++,2,2,++,下周,月视图
+3,14,日历排期,https://fullcalendar.io/,new,ok,4.473,ok,99.8,0.012,++,2,2,++,下周,月视图
+3,16,交互教程,https://react.dev/learn/thinking-in-react,browsertrix,ok,56.677,ok,100.0,0.0,+-,1,1,+-,切换暗色,搜索对话框
+3,16,交互教程,https://react.dev/learn/thinking-in-react,new,ok,5.157,ok,99.8,0.012,++,2,2,++,切换暗色,搜索对话框
+3,17,开发工具门户,https://vite.dev/,browsertrix,ok,11.11,ok,100.0,0.0,+-,1,1,+-,资源菜单,搜索栏
+3,17,开发工具门户,https://vite.dev/,new,ok,5.06,ok,99.4,0.041,++,2,2,++,资源菜单,搜索栏
+3,19,流程图编辑,https://mermaid.live/,browsertrix,ok,12.337,ok,99.2,0.613,++,2,2,++,配置面板,代码面板
+3,19,流程图编辑,https://mermaid.live/,new,ok,7.164,ok,99.6,0.041,++,2,2,++,配置面板,代码面板
+3,20,待办清单,https://todomvc.com/examples/react/dist/,browsertrix,ok,10.152,ok,100.0,0.0,++,2,2,++,添加本地事项,标记完成
+3,20,待办清单,https://todomvc.com/examples/react/dist/,new,ok,3.814,ok,99.6,0.012,++,2,2,++,添加本地事项,标记完成
+3,21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,browsertrix,ok,17.212,ok,100.0,0.0,++,2,2,++,显示第二个页签,返回首个页签
+3,21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,new,ok,4.815,ok,99.7,0.013,++,2,2,++,显示第二个页签,返回首个页签
+3,25,数据表筛选,https://tanstack.com/table/latest,browsertrix,ok,37.788,ok,100.0,0.0,++,2,2,++,筛选进行中,恢复全部
+3,25,数据表筛选,https://tanstack.com/table/latest,new,ok,5.944,ok,99.7,0.012,++,2,2,++,筛选进行中,恢复全部
+3,29,数学排版,https://www.mathjax.org/#demo,browsertrix,ok,17.266,ok,100.0,0.0,++,2,2,++,输入公式,替换公式
+3,29,数学排版,https://www.mathjax.org/#demo,new,ok,6.183,ok,99.8,0.013,++,2,2,++,输入公式,替换公式
+3,30,网页幻灯片,https://revealjs.com/,browsertrix,ok,10.677,ok,85.2,2.959,++,2,2,++,下一页,上一页
+3,30,网页幻灯片,https://revealjs.com/,new,ok,4.235,ok,99.7,0.058,++,2,2,++,下一页,上一页

@@ -366,6 +366,7 @@ SHORT_PAGE_NO_SCROLL_WAIT = SPEED8 and os.environ.get("CLONER_SHORT_PAGE_NO_SCRO
 # 交付首屏: srcset 候选全落到同一本地文件(按宽出图 CDN 去查询串后同名)时去掉 srcset, 用 src
 DEPLOY_SRCSET_DEDUP = SPEED8 and os.environ.get("CLONER_DEPLOY_SRCSET_DEDUP", "1") != "0"
 # 窄屏首载页的静置/到位/随宽等待改为各页同时起、逐页取结果(原逐页串行等满)
+ADAPTIVE_CAPTURE = os.environ.get("CLONER_ADAPTIVE_CAPTURE", "1") != "0"  # 并发发起窄屏导航，按稳定性等待
 NARROW_PARALLEL_WAITS = SPEED8 and os.environ.get("CLONER_NARROW_PARALLEL_WAITS", "1") != "0"
 # 评分整页截图用 JPEG 编码(=1 开)。默认关: CI 同时段二分里像素级一致的克隆(angular.dev 原 100.0)
 # 在 JPEG 下稳定掉到 97.5(结构 0.984 / 边缘 0.942), q100 也一样; 而 CI 上整页截图省时每站不到 1s

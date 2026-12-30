@@ -415,6 +415,7 @@ if __name__ == "__main__":
     import sys
     # 端口优先级: 命令行参数(python3 app.py 8080) > PORT 环境变量 > 5000
     # macOS 注意: 5000 常被 AirPlay 占用, 报 Address already in use 时换端口即可
+    bind_host = "127.0.0.1" if os.environ.get("CLONER_LOCAL_ONLY") == "1" else "0.0.0.0"
     port = APP_PORT
     if len(sys.argv) > 1:
         try:
@@ -442,10 +443,10 @@ if __name__ == "__main__":
     # 请求, 单线程下一个慢回源会卡住后面排队的所有图片/CSS)。
     try:
         from waitress import serve as _serve
-        print(f" * Serving with waitress on http://0.0.0.0:{port}")
-        _serve(app, host="0.0.0.0", port=port, threads=8)
+        print(f" * Serving with waitress on http://{bind_host}:{port}")
+        _serve(app, host=bind_host, port=port, threads=8)
     except ImportError:
-        app.run(host="0.0.0.0", port=port, threaded=True)
+        app.run(host=bind_host, port=port, threaded=True)
 '''
 
 GENERATED_REQUIREMENTS = """flask>=3.0.0
@@ -583,24 +584,37 @@ def _write(path: Path, content: str):
     path.write_text(content, encoding="utf-8")
 
 
-def build_zip(build_dir: Path, zip_path: Path, top_folder: str):
+def _compress_project(build_dir: Path, partial: Path, top_folder: str):
+    with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as zf:
+        # Outside the web root. Only the local, network-disabled viewer opens this file.
+        demo = build_dir.parent / "offline-demo.zip"
+        if build_dir.name == "flask_app" and demo.is_file() and not demo.is_symlink():
+            zf.write(demo, demo.name, compress_type=zipfile.ZIP_STORED)
+        for root, dirs, files in os.walk(build_dir):
+            dirs.sort()
+            for fname in sorted(files):
+                absolute = Path(root) / fname
+                arcname = Path(top_folder) / absolute.relative_to(build_dir)
+                zf.write(absolute, str(arcname))
+
+
+def build_zip(build_dir: Path, zip_path: Path, top_folder: str, *, verify=None):
     """把 build_dir 打包为含 top_folder/ 前缀的 zip。"""
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     # 历史版本可与初始 ZIP 共享磁盘块。重建必须替换目录项，不能就地截断。
     with tempfile.NamedTemporaryFile(dir=zip_path.parent, suffix=".part", delete=False) as tmp:
         partial = Path(tmp.name)
     try:
-        with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as zf:
-            # Outside the web root. Only the local, network-disabled viewer opens this file.
-            demo = build_dir.parent / "offline-demo.zip"
-            if build_dir.name == "flask_app" and demo.is_file() and not demo.is_symlink():
-                zf.write(demo, demo.name, compress_type=zipfile.ZIP_STORED)
-            for root, dirs, files in os.walk(build_dir):
-                dirs.sort()
-                for fname in sorted(files):
-                    absolute = Path(root) / fname
-                    arcname = Path(top_folder) / absolute.relative_to(build_dir)
-                    zf.write(absolute, str(arcname))
+        if verify is None:
+            _compress_project(build_dir, partial, top_folder)
+        else:
+            # Both readers see a finished project. Only the owning thread may
+            # touch Playwright. Join the writer before either publish or cleanup.
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="project-zip") as executor:
+                writer = executor.submit(_compress_project, build_dir, partial, top_folder)
+                verify()
+                writer.result()
         os.replace(partial, zip_path)
     finally:
         partial.unlink(missing_ok=True)
@@ -609,7 +623,7 @@ def build_zip(build_dir: Path, zip_path: Path, top_folder: str):
 
 def generate_project(task_id: int, upstream_origin: str, workspace: Path,
                      pages_map: dict, mock_entries: list, proxy_enabled: bool,
-                     tracker_hook: str = "", tracker_cfg: dict = None) -> Path:
+                     tracker_hook: str = "", tracker_cfg: dict = None, *, validate_local=None) -> Path:
     """从任务工作空间组装独立 Flask 工程并打包, 返回 zip 路径。
 
     历史调用参数仅供旧客户端兼容，离线工程不接收表单日志或平台密钥。
@@ -622,6 +636,8 @@ def generate_project(task_id: int, upstream_origin: str, workspace: Path,
     # 静态资源整树拷贝
     if (workspace / "static").is_dir():
         shutil.copytree(workspace / "static", build_dir / "static", dirs_exist_ok=True)
+        from core.clone.image_sets import package_aliases
+        package_aliases(workspace, build_dir)
 
     # 页面目录与运行时相对路径影子文件(如 apps_resource_supplier/css/*.css):
     # webpack publicPath='' 的懒加载 chunk 按页面目录相对解析, 必须原路径随包
@@ -687,7 +703,7 @@ def generate_project(task_id: int, upstream_origin: str, workspace: Path,
         .replace("@@UPSTREAM_ORIGIN@@", upstream_origin)
     )
     if "local" in manifest:
-        readme += "\n本机用 http://127.0.0.1:5000/ 查看独立交互版。非本机访问使用常规快照。离线版只读，不支持提交或在线服务。\n"
+        readme += "\n本机用 http://127.0.0.1:5000/ 查看独立交互版。非本机访问使用常规快照。离线版只读，不支持提交或在线服务。浏览器标签标明离线状态，Alt+Shift+O 可查看详情。\n"
     _write(build_dir / "README.md", readme)
 
     run_sh = build_dir / "run.sh"
@@ -698,6 +714,11 @@ def generate_project(task_id: int, upstream_origin: str, workspace: Path,
     _write(build_dir / "logs" / ".gitkeep", "")
 
     zip_path = config.EXPORTS_DIR / f"{task_id}.zip"
+    if validate_local is not None:
+        def verify():
+            validate_local(build_dir, manifest.get("local"))
+
+        return build_zip(build_dir, zip_path, f"clone_site_{task_id}", verify=verify)
     return build_zip(build_dir, zip_path, f"clone_site_{task_id}")
 
 

@@ -5,11 +5,11 @@ import hashlib
 import io
 import json
 import os
-from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
 from flask import Flask
 from PIL import Image
@@ -54,7 +54,7 @@ class Versions(unittest.TestCase):
         self.path = "/api/studio/history"
         self.time = "2026-12-10T03:04:05Z"
 
-    def save(self, text="first", cfg=None, timestamp=None):
+    def save(self, text="first", cfg=None, timestamp=None, records=None):
         (self.ws / "index.html").write_text(
             "<h1>"
             + text
@@ -63,20 +63,80 @@ class Versions(unittest.TestCase):
             + '<script data-clone-preview="state-restore">session-restore-test</script>'
         )
         z = flask_generator.generate_project(
-            7, "", self.ws, {"/": "index.html"}, [], False
+            7, "", self.ws, {"/": "index.html"}, records or [], False
         )
-        task = dict(
-            id=7,
-            workspace_id=self.wid,
-            project_id=1,
-            batch_id=12,
-            zip_path=str(z),
-            target_url="https://demo.example/about",
-            similarity_score=98.0,
-        )
+        task = {
+            "id": 7,
+            "workspace_id": self.wid,
+            "project_id": 1,
+            "batch_id": 12,
+            "zip_path": str(z),
+            "target_url": "https://demo.example/about",
+            "similarity_score": 98.0,
+        }
         return history.capture(
             self.db, task, self.ws, cfg or {}, captured=timestamp or self.time
         )
+
+    def test_recordings_are_read_only_and_version_specific(self):
+        def capture(value):
+            return self.save(
+                records=[
+                    {
+                        "path": "/schedule",
+                        "query": "day=1&lang=en",
+                        "method": "GET",
+                        "response_body": value,
+                    },
+                    {
+                        "path": "/schedule",
+                        "query": "day=2",
+                        "method": "GET",
+                        "response_body": "[2]",
+                    },
+                    {"path": "/write", "method": "POST", "response_body": "[3]"},
+                    {"path": "/markup", "method": "GET", "response_body": "<html>"},
+                    {
+                        "path": "/mock_data.json",
+                        "method": "GET",
+                        "response_body": "[4]",
+                    },
+                ]
+            )
+
+        old = capture("[1]")
+        new = capture("[5]")
+        url = f"/preview/history/{old}/"
+        response = self.c.get(url + "schedule?lang=en&day=1")
+        self.assertEqual(response.json, [1])
+        self.assertEqual(response.headers["X-Mock-Api"], "recorded")
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(self.c.get(url + "schedule?day=2").json, [2])
+        self.assertEqual(
+            self.c.get(f"/preview/history/{new}/schedule?lang=en&day=1").json, [5]
+        )
+        for path in (
+            "schedule?day=3",
+            "write",
+            "markup",
+            "mock_data.json",
+            "../schedule?day=2",
+        ):
+            self.assertEqual(self.c.get(url + path).status_code, 404)
+        self.assertEqual(self.c.post(url + "schedule?day=2").status_code, 405)
+        self.wid = 2
+        self.assertEqual(self.c.get(url + "schedule?day=2").status_code, 404)
+
+    def test_standalone_public_reader_does_not_serve_recordings(self):
+        self.save(records=[{"method": "GET", "path": "/items", "response_body": "[1]"}])
+        client = prototype.app_for(config.EXPORTS_DIR / "7.zip").test_client()
+        self.assertEqual(client.get("/items").json, [1])
+        remote = client.get("/items", environ_overrides={"REMOTE_ADDR": "192.0.2.9"})
+        self.assertEqual(remote.status_code, 404)
+        for header in ("Forwarded", "X-Forwarded-For"):
+            self.assertEqual(
+                client.get("/items", headers={header: "192.0.2.9"}).status_code, 404
+            )
 
     def test_same_second_and_rebuild(self):
         old = self.save()
@@ -86,7 +146,7 @@ class Versions(unittest.TestCase):
         rows = self.c.get(self.path).json
         self.assertEqual((rows["sites"], rows["total"]), (1, 2))
         self.assertEqual([r["id"] for r in rows["items"]], [new, old])
-        self.assertEqual(len(set(r["folder"] for r in rows["items"])), 2)
+        self.assertEqual(len({r["folder"] for r in rows["items"]}), 2)
         for r in rows["items"]:
             self.assertTrue(r["cover"])
             folder = history.folder(r)
@@ -169,9 +229,11 @@ class Versions(unittest.TestCase):
     def test_rollback_on_index_error_and_link_fallback(self):
         with patch.object(history.os, "link", side_effect=OSError):
             self.save()
-        with patch.object(self.db, "record_version", side_effect=RuntimeError):
-            with self.assertRaises(RuntimeError):
-                self.save()
+        with (
+            patch.object(self.db, "record_version", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            self.save()
         self.assertEqual(len(list(history.root().rglob("prototype.zip"))), 1)
         self.assertEqual(len(list(history.root().rglob(".writing-*"))), 0)
 

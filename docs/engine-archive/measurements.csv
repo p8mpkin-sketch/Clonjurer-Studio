@@ -1,0 +1,221 @@
+id,category,url,tool,export,seconds,replay,score,changed_pct,actions,exact,pass_count,match,step_1,step_2
+1,白板绘图,https://excalidraw.com/,before,ok,4.342,ok,99.7,0.013,++,2,2,++,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,before,ok,6.257,ok,98.8,0.031,++,2,2,++,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,before,ok,9.942,ok,99.7,0.111,++,2,2,++,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,before,ok,6.062,ok,74.9,2.038,++,2,2,++,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,before,ok,4.33,ok,100.0,0.019,++,2,2,++,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,before,ok,3.972,ok,99.8,0.012,++,2,2,++,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,before,ok,5.35,ok,98.2,0.557,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,before,ok,6.279,ok,99.7,0.017,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,before,ok,12.681,ok,92.4,2.833,++,2,2,++,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,before,ok,10.418,ok,99.7,0.012,++,2,2,++,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,before,ok,6.459,ok,94.9,0.457,++,2,2,++,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,before,ok,4.473,ok,99.8,0.012,++,2,2,++,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,before,ok,5.157,ok,84.3,6.465,++,2,2,++,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,before,ok,5.06,ok,92.3,0.752,++,2,2,++,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,before,ok,7.164,ok,49.6,77.811,++,2,2,++,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,before,ok,3.814,ok,99.6,0.012,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,before,ok,4.815,ok,99.7,0.013,++,2,2,++,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,before,ok,5.944,ok,98.9,0.482,++,2,2,++,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,before,ok,6.183,ok,97.5,0.567,++,2,2,++,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,before,ok,4.235,ok,89.4,4.138,++,2,2,++,下一页,上一页
+1,白板绘图,https://excalidraw.com/,new,ok,4.342,ok,99.7,0.013,++,2,2,++,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,new,ok,6.257,ok,98.8,0.031,++,2,2,++,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,new,ok,9.942,ok,99.7,0.111,++,2,2,++,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,new,ok,6.062,ok,84.0,1.217,++,2,2,++,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,new,ok,4.33,ok,100.0,0.019,++,2,2,++,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,new,ok,3.972,ok,99.8,0.012,++,2,2,++,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,new,ok,5.35,ok,98.2,0.557,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,new,ok,6.279,ok,99.7,0.017,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,new,ok,12.681,ok,99.5,0.098,++,2,2,++,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,new,ok,10.418,ok,99.7,0.012,++,2,2,++,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,new,ok,6.459,ok,94.9,0.457,++,2,2,++,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,new,ok,4.473,ok,99.8,0.012,++,2,2,++,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,new,ok,5.157,ok,99.8,0.012,++,2,2,++,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,new,ok,5.06,ok,99.4,0.041,++,2,2,++,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,new,ok,7.164,ok,99.6,0.041,++,2,2,++,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,new,ok,3.814,ok,99.6,0.012,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,new,ok,4.815,ok,99.7,0.013,++,2,2,++,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,new,ok,5.944,ok,99.7,0.012,++,2,2,++,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,new,ok,6.183,ok,99.8,0.013,++,2,2,++,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,new,ok,4.235,ok,99.7,0.058,++,2,2,++,下一页,上一页
+1,白板绘图,https://excalidraw.com/,monolith,ok,1.503,ok,36.4,2.59,--,0,0,--,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,monolith,ok,1.085,ok,90.7,0.527,++,2,2,++,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,monolith,ok,2.629,ok,12.4,9.834,--,0,0,--,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,monolith,ok,2.299,ok,38.8,34.939,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,monolith,ok,0.44,ok,1.4,68.055,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,monolith,ok,1.769,ok,98.3,4.023,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,monolith,ok,0.98,ok,92.5,1.762,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,monolith,ok,3.686,ok,82.1,3.036,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,monolith,ok,1.564,ok,92.0,2.79,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,monolith,ok,6.413,ok,88.2,4.933,--,0,0,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,monolith,ok,1.982,ok,78.2,0.996,--,0,0,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,monolith,ok,4.056,ok,44.3,27.088,--,0,0,--,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,monolith,ok,3.855,ok,100.0,0.0,--,0,0,--,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,monolith,ok,2.817,ok,79.4,0.999,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,monolith,ok,2.354,ok,2.9,77.634,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,monolith,ok,1.877,ok,31.1,2.715,--,0,0,--,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,monolith,ok,1.441,ok,74.7,2.299,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,monolith,ok,4.295,ok,100.0,0.0,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,monolith,ok,2.093,ok,8.5,18.304,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,monolith,ok,2.827,ok,93.5,0.956,++,2,2,++,下一页,上一页
+1,白板绘图,https://excalidraw.com/,scraper,ok,2.137,ok,36.4,2.59,--,0,0,--,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,scraper,ok,1.189,ok,90.7,0.527,++,2,2,++,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,scraper,ok,2.101,ok,12.4,9.834,--,0,0,--,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,scraper,ok,3.745,ok,39.7,34.805,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,scraper,ok,0.938,ok,1.4,68.055,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,scraper,ok,6.174,ok,100.0,0.0,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,scraper,ok,1.455,ok,92.5,1.762,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,scraper,ok,8.102,ok,6.6,13.116,--,0,0,--,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,scraper,ok,3.826,ok,92.0,2.818,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,scraper,ok,15.631,ok,88.2,4.933,--,0,0,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,scraper,ok,2.011,ok,6.1,6.41,--,0,0,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,scraper,ok,8.487,ok,44.3,27.088,--,0,0,--,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,scraper,ok,3.821,ok,9.8,8.84,--,0,0,--,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,scraper,ok,2.038,ok,4.5,99.346,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,scraper,ok,1.365,ok,2.9,77.634,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,scraper,ok,1.156,ok,35.8,2.639,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,scraper,ok,3.09,ok,74.7,2.299,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,scraper,ok,8.785,ok,100.0,0.0,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,scraper,ok,3.358,ok,93.5,0.476,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,scraper,ok,4.268,ok,94.1,0.922,++,2,2,++,下一页,上一页
+1,白板绘图,https://excalidraw.com/,puppeteer,error,31.885,unmeasured,,,,,,,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,puppeteer,error,32.733,unmeasured,,,,,,,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,puppeteer,ok,5.39,ok,12.5,9.834,--,0,0,--,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,puppeteer,ok,7.114,ok,64.2,1.684,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,puppeteer,ok,2.233,ok,100.0,0.0,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,puppeteer,ok,6.616,ok,100.0,0.0,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,puppeteer,ok,9.948,ok,98.5,0.544,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,puppeteer,ok,14.248,ok,7.8,13.61,--,0,0,--,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,puppeteer,ok,14.09,ok,99.8,0.036,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,puppeteer,ok,26.437,ok,100.0,0.0,--,0,0,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,puppeteer,ok,10.261,ok,6.1,6.401,--,0,0,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,puppeteer,ok,9.134,ok,100.0,0.051,--,0,0,--,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,puppeteer,ok,7.425,ok,9.8,8.84,--,0,0,--,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,puppeteer,ok,5.462,ok,4.5,99.346,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,puppeteer,ok,6.401,ok,98.7,0.067,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,puppeteer,ok,3.439,ok,100.0,0.0,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,puppeteer,ok,8.849,ok,81.4,2.0,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,puppeteer,ok,12.711,ok,98.5,0.274,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,puppeteer,ok,11.593,ok,100.0,0.0,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,puppeteer,ok,9.641,ok,92.0,1.451,--,0,0,--,下一页,上一页
+1,白板绘图,https://excalidraw.com/,singlefile,ok,7.772,ok,100.0,0.0,--,0,0,--,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,singlefile,ok,7.037,ok,85.8,0.878,--,0,0,--,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,singlefile,ok,9.676,ok,99.6,0.191,-+,1,1,-+,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,singlefile,ok,9.512,ok,74.3,2.726,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,singlefile,ok,5.06,ok,100.0,0.0,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,singlefile,ok,8.345,ok,100.0,0.0,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,singlefile,ok,14.321,ok,100.0,0.0,--,0,0,--,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,singlefile,ok,9.393,ok,15.0,12.232,--,0,0,--,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,singlefile,ok,13.788,ok,99.8,0.008,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,singlefile,ok,12.487,ok,100.0,0.0,--,0,0,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,singlefile,ok,19.215,ok,94.0,1.784,--,0,0,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,singlefile,ok,10.922,ok,52.7,15.467,--,0,0,--,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,singlefile,ok,8.205,ok,9.8,8.84,--,0,0,--,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,singlefile,ok,8.893,ok,83.8,1.149,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,singlefile,ok,7.098,ok,97.7,0.769,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,singlefile,ok,6.337,ok,100.0,0.0,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,singlefile,ok,11.741,ok,81.4,2.0,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,singlefile,ok,12.218,ok,97.2,0.277,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,singlefile,ok,9.116,ok,100.0,0.0,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,singlefile,ok,14.27,ok,93.3,1.447,--,0,0,--,下一页,上一页
+1,白板绘图,https://excalidraw.com/,maxweb,environment,0.335,unmeasured,,,,,,,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,maxweb,environment,0.336,unmeasured,,,,,,,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,maxweb,environment,0.279,unmeasured,,,,,,,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,maxweb,environment,0.284,unmeasured,,,,,,,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,maxweb,environment,0.39,unmeasured,,,,,,,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,maxweb,environment,0.291,unmeasured,,,,,,,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,maxweb,environment,0.39,unmeasured,,,,,,,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,maxweb,environment,0.28,unmeasured,,,,,,,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,maxweb,environment,0.291,unmeasured,,,,,,,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,maxweb,environment,0.335,unmeasured,,,,,,,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,maxweb,environment,0.285,unmeasured,,,,,,,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,maxweb,environment,0.333,unmeasured,,,,,,,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,maxweb,environment,0.345,unmeasured,,,,,,,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,maxweb,environment,0.296,unmeasured,,,,,,,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,maxweb,environment,0.284,unmeasured,,,,,,,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,maxweb,environment,0.284,unmeasured,,,,,,,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,maxweb,environment,0.337,unmeasured,,,,,,,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,maxweb,environment,0.285,unmeasured,,,,,,,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,maxweb,environment,0.345,unmeasured,,,,,,,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,maxweb,environment,0.382,unmeasured,,,,,,,下一页,上一页
+1,白板绘图,https://excalidraw.com/,httrack,ok,6.412,ok,36.4,2.59,--,0,0,--,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,httrack,ok,2.082,ok,35.4,1.937,--,0,0,--,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,httrack,ok,5.247,ok,12.4,9.834,--,0,0,--,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,httrack,ok,62.967,ok,39.5,34.814,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,httrack,ok,1.412,ok,1.4,68.055,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,httrack,ok,7.702,ok,100.0,0.0,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,httrack,ok,3.41,ok,92.3,1.856,--,0,0,--,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,httrack,ok,13.804,ok,71.7,6.533,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,httrack,ok,8.704,ok,98.8,0.096,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,httrack,ok,101.284,ok,5.2,15.039,--,0,0,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,httrack,ok,7.224,ok,76.6,1.859,--,0,0,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,httrack,ok,7.929,ok,38.4,29.789,--,0,0,--,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,httrack,ok,17.809,ok,9.8,8.84,--,0,0,--,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,httrack,ok,21.949,ok,69.3,3.054,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,httrack,ok,11.039,ok,2.9,77.634,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,httrack,ok,1.03,ok,31.1,2.715,--,0,0,--,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,httrack,ok,3.899,ok,71.4,3.806,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,httrack,ok,20.498,ok,6.4,13.926,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,httrack,ok,12.262,ok,93.5,0.476,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,httrack,ok,8.835,ok,62.2,6.559,--,0,0,--,下一页,上一页
+1,白板绘图,https://excalidraw.com/,embedding,ok,12.438,ok,89.5,0.902,--,0,0,--,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,embedding,ok,14.135,ok,90.8,0.305,--,0,0,--,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,embedding,ok,15.789,ok,99.9,0.016,-+,1,1,-+,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,embedding,ok,12.717,ok,78.1,1.92,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,embedding,ok,10.759,ok,38.7,77.324,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,embedding,ok,12.618,ok,100.0,0.0,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,embedding,ok,14.629,ok,85.1,3.908,--,0,0,--,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,embedding,timeout,105.019,unmeasured,,,,,,,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,embedding,ok,22.904,ok,99.8,0.008,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,embedding,ok,19.029,ok,100.0,0.0,--,0,0,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,embedding,ok,15.764,ok,6.1,6.414,--,0,0,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,embedding,error,39.57,unmeasured,,,,,,,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,embedding,error,37.119,unmeasured,,,,,,,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,embedding,ok,17.297,ok,4.5,99.346,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,embedding,ok,13.165,ok,87.4,1.342,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,embedding,ok,11.893,ok,96.4,0.287,--,0,0,--,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,embedding,ok,16.848,ok,81.4,2.0,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,embedding,ok,31.924,ok,98.5,0.277,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,embedding,ok,14.691,ok,99.8,0.26,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,embedding,ok,12.584,ok,64.6,6.876,--,0,0,--,下一页,上一页
+1,白板绘图,https://excalidraw.com/,browsertrix,ok,54.673,ok,100.0,0.0,++,2,2,++,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,browsertrix,ok,14.897,ok,98.5,0.048,++,2,2,++,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,browsertrix,ok,12.793,ok,99.6,0.171,++,2,2,++,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,browsertrix,ok,8.626,ok,75.2,2.128,++,2,2,++,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,browsertrix,ok,7.063,ok,100.0,0.0,++,1,2,+-,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,browsertrix,ok,10.651,ok,100.0,0.0,++,2,2,++,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,browsertrix,ok,12.507,ok,97.1,1.979,++,2,2,++,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,browsertrix,ok,15.708,ok,97.6,1.402,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,browsertrix,ok,15.796,ok,99.8,0.008,++,2,2,++,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,browsertrix,ok,18.898,ok,100.0,0.0,++,0,2,--,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,browsertrix,ok,19.486,ok,94.0,1.784,++,0,2,--,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,browsertrix,ok,65.638,ok,100.0,0.0,++,2,2,++,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,browsertrix,ok,56.677,ok,100.0,0.0,+-,1,1,+-,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,browsertrix,ok,11.11,ok,100.0,0.0,+-,1,1,+-,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,browsertrix,ok,12.337,ok,100.0,0.0,++,2,2,++,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,browsertrix,ok,10.152,ok,100.0,0.0,++,2,2,++,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,browsertrix,ok,17.212,ok,100.0,0.0,++,2,2,++,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,browsertrix,ok,37.788,ok,100.0,0.0,++,2,2,++,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,browsertrix,ok,17.266,ok,100.0,0.0,++,2,2,++,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,browsertrix,ok,10.677,ok,85.2,2.959,++,2,2,++,下一页,上一页
+1,白板绘图,https://excalidraw.com/,archivebox,ok,16.043,ok,99.8,0.009,--,0,0,--,矩形工具,素材库
+2,Vue 在线编译,https://play.vuejs.org/,archivebox,ok,14.426,ok,97.8,0.062,--,0,0,--,编译结果 JS,编译结果 CSS
+3,代码格式化,https://prettier.io/playground/,archivebox,ok,16.658,ok,40.4,6.083,--,0,0,--,明暗主题,全局选项
+4,图表与示例编辑,https://www.chartjs.org/docs/latest/samples/line/line.html,archivebox,ok,14.758,ok,74.1,2.597,--,0,0,--,设置代码,动作代码
+5,交互地图,https://leafletjs.com/examples/quick-start/example.html,archivebox,ok,12.103,ok,38.8,77.696,--,0,0,--,关闭气泡,地图放大
+7,照片灯箱,https://photoswipe.com/,archivebox,ok,17.422,ok,99.0,1.952,--,0,0,--,打开灯箱,下一张
+8,折叠面板,https://getbootstrap.com/docs/5.3/components/accordion/,archivebox,ok,19.198,ok,86.0,2.938,--,0,0,--,展开第 2 项,展开第 3 项
+9,React 开关表单,https://mui.com/material-ui/react-switch/,archivebox,ok,27.287,ok,96.8,1.188,++,2,2,++,切换第一个开关,切换第二个开关
+10,日期选择器,https://ant.design/components/date-picker/,archivebox,ok,25.401,ok,99.8,0.008,--,0,0,--,打开日期面板,下个月
+11,案例目录检索,https://docusaurus.io/showcase,archivebox,missing,18.659,unmeasured,,,,,,,案例筛选,清除搜索
+12,图标库,https://lucide.dev/icons/,archivebox,missing,73.341,unmeasured,,,,,,,图标筛选,重置筛选
+14,日历排期,https://fullcalendar.io/,archivebox,missing,38.884,unmeasured,,,,,,,下周,月视图
+16,交互教程,https://react.dev/learn/thinking-in-react,archivebox,ok,17.141,ok,99.9,0.033,--,0,0,--,切换暗色,搜索对话框
+17,开发工具门户,https://vite.dev/,archivebox,ok,21.025,ok,87.2,1.187,--,0,0,--,资源菜单,搜索栏
+19,流程图编辑,https://mermaid.live/,archivebox,ok,17.086,ok,88.0,1.028,--,0,0,--,配置面板,代码面板
+20,待办清单,https://todomvc.com/examples/react/dist/,archivebox,ok,18.164,ok,96.4,0.287,--,0,0,--,添加本地事项,标记完成
+21,无障碍页签,https://www.radix-ui.com/primitives/docs/components/tabs,archivebox,ok,24.458,ok,81.4,2.0,--,0,0,--,显示第二个页签,返回首个页签
+25,数据表筛选,https://tanstack.com/table/latest,archivebox,ok,19.711,ok,97.2,0.277,--,0,0,--,筛选进行中,恢复全部
+29,数学排版,https://www.mathjax.org/#demo,archivebox,ok,20.164,ok,98.6,0.498,--,0,0,--,输入公式,替换公式
+30,网页幻灯片,https://revealjs.com/,archivebox,ok,17.376,ok,62.2,8.983,--,0,0,--,下一页,上一页

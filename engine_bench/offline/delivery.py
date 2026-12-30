@@ -59,7 +59,7 @@ def delivery(target):
             for item in archive.infolist():
                 relative = item.filename.removeprefix("clone_site_1/")
                 if item.is_dir() or not re.fullmatch(
-                    r"(mock_data[.]json|known_dead[.]json|templates/index[.]html|static/(?:[\w-]+/)*[\w.-]+[.](?:css|js|webp|json))",
+                    r"([a-zA-Z0-9_-]+[.](?:webp|png|avif|gif|jpe?g)|mock_data[.]json|known_dead[.]json|templates/index[.]html|static/(?:[\w-]+/)*[\w.-]+[.](?:css|js|webp|json))",
                     relative,
                 ):
                     continue

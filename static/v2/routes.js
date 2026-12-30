@@ -292,6 +292,7 @@ export const navigation = {
         cssom: config.cssom,
         disableHydration: config.disable_hydration,
         offlineDemo: Boolean(config.offline_demo),
+        archiveFirst: Boolean(config.archive_first),
         similarity: config.similarity,
       });
       this.advOpen = true;

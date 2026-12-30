@@ -7,8 +7,9 @@ import mimetypes
 import os
 import re
 from functools import lru_cache
-from weakref import finalize
 from pathlib import Path, PurePosixPath
+from urllib.parse import parse_qsl
+from weakref import finalize
 from zipfile import ZipFile
 
 from flask import Flask, Response, abort, request, send_file
@@ -62,6 +63,67 @@ class Prototype:
 
         self.compressed = compressed
 
+        key = self.root + "mock_data.json"
+
+        @lru_cache(maxsize=1)
+        def recordings():
+            """Index read-only JSON in this version. Never expose the recording file itself."""
+            try:
+                if archive_file.getinfo(key).file_size > 8 * 1024**2:
+                    return {}
+                rows = json.loads(archive_file.read(key))
+            except (KeyError, ValueError, RecursionError):
+                return {}
+            result = {}
+            if not isinstance(rows, list):
+                return result
+            for row in rows:
+                if not isinstance(row, dict) or row.get("method", "GET") != "GET":
+                    continue
+                path = row.get("path")
+                body = row.get("response_body")
+                query = row.get("query", "")
+                status = row.get("status", 200)
+                if (
+                    not isinstance(path, str)
+                    or not isinstance(body, str)
+                    or not isinstance(query, str)
+                    or not isinstance(status, int)
+                    or not 200 <= status < 300
+                    or len(body) > 2 * 1024**2
+                ):
+                    continue
+                args = _query_key(query)
+                if args is not None:
+                    result.setdefault((path.strip("/"), args), (body, status))
+            return result
+
+        self._recordings = recordings
+
+    def _recorded_get(self, path):
+        if request.method not in ("GET", "HEAD"):
+            abort(404)
+        args = _query_key(request.query_string.decode("latin-1"))
+        hit = self._recordings().get((path, args))
+        if not hit:
+            abort(404)
+        raw, status = hit
+        try:
+            json.loads(raw)
+        except (ValueError, RecursionError):
+            abort(404)
+        response = Response(raw, status=status, mimetype="application/json")
+        response.headers.update(
+            {
+                "Cache-Control": "private, no-store",
+                "X-Mock-Api": "recorded",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": PROTOTYPE_POLICY,
+                "Referrer-Policy": "no-referrer",
+            }
+        )
+        return response
+
     def read_local(self, name):
         info = self.z.getinfo(self.root + name)
         if info.file_size > 16 * 1024**2:
@@ -72,9 +134,8 @@ class Prototype:
         path = subpath.strip("/")
         route = "/" + path
         rel = self.pages.get(route) or self.pages.get(route + "/")
-        if not rel and path:
-            if path.split("/")[0] in BLOCKED or not PurePosixPath(path).suffix:
-                abort(404)
+        if not rel and path and path.split("/")[0] in BLOCKED:
+            abort(404)
         key = ("templates/" + rel) if rel else path
         if safe_join("", key) is None or "\\" in key or ".." in key.split("/"):
             abort(404)
@@ -82,6 +143,16 @@ class Prototype:
         try:
             info = self.z.getinfo(name)
         except KeyError:
+            if not rel and path:
+                if not private and (
+                    request.remote_addr not in {"127.0.0.1", "::1"}
+                    or request.headers.get("Forwarded")
+                    or request.headers.get("X-Forwarded-For")
+                ):
+                    abort(404)
+                return self._recorded_get(path)
+            abort(404)
+        if not rel and not PurePosixPath(path).suffix:
             abort(404)
         if info.is_dir() or info.file_size > 256 * 1024**2:
             abort(404)
@@ -127,12 +198,24 @@ class Prototype:
         return response
 
 
+def _query_key(query):
+    if len(query) > 8192:
+        return None
+    try:
+        return tuple(
+            sorted(parse_qsl(query, keep_blank_values=True, max_num_fields=128))
+        )
+    except ValueError:
+        return None
+
+
 def app_for(path, *, local_demo=False):
     site = Prototype(Path(path))
     app = Flask("prototype", static_folder=None)
 
     if local_demo:
         from core.clone.demo_http import LocalArchive
+
         app.extensions["offline_demo"] = LocalArchive(site)
 
     @app.get("/__healthz")
